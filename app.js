@@ -490,14 +490,16 @@ window.addEventListener('oltm-login', ev => {
     try {
       const d = JSON.parse(await f.text());
       if (d.entries) {
-        if (!confirm(`Remplacer tes données par cette sauvegarde (${d.entries.length} interventions) ?`)) return;
-        db = normalize(d);
+        // on AJOUTE la sauvegarde à ce qui est déjà sur l'appareil (rien n'est effacé)
+        const before = db.entries.length;
+        db = normalize(Sync.merge(db, d));
+        $('#import-msg').textContent = `${db.entries.length - before} interventions ajoutées depuis la sauvegarde.`;
       } else {
         if (d.settings) db.settings = { ...db.settings, ...d.settings };
         if (d.sites) db.sites = { ...db.sites, ...d.sites };
       }
       save(); refreshLists(); fillSettings(); render();
-      $('#import-msg').textContent = 'Import terminé.';
+      if (!d.entries) $('#import-msg').textContent = 'Import terminé.';
     } catch (err) { $('#import-msg').textContent = 'Fichier illisible : ' + err.message; }
     e.target.value = '';
   };
