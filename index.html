@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OLTM">
+<meta name="theme-color" content="#0b1220">
+<title>OLTM – OFF LAN Ticket Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= CONNEXION ================= -->
+<section id="login" class="hidden">
+  <div class="brand big"><svg viewBox="10 10 46 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ddc97"/><stop offset="1" stop-color="#2b7be8"/></linearGradient></defs><line x1="50.0" y1="42.0" x2="44.3" y2="44.3" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="44.3" y1="44.3" x2="42.0" y2="50.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="42.0" y1="50.0" x2="44.3" y2="55.7" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="44.3" y1="55.7" x2="50.0" y2="58.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="58.0" x2="50.0" y2="34.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="34.0" x2="43.1" y2="35.6" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="43.1" y1="35.6" x2="37.5" y2="40.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="37.5" y1="40.0" x2="34.4" y2="46.4" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="34.4" y1="46.4" x2="34.4" y2="53.6" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="34.4" y1="53.6" x2="37.5" y2="60.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="37.5" y1="60.0" x2="43.1" y2="64.4" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="43.1" y1="64.4" x2="50.0" y2="66.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="66.0" x2="50.0" y2="26.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="26.0" x2="41.8" y2="27.4" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="41.8" y1="27.4" x2="34.6" y2="31.6" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="34.6" y1="31.6" x2="29.2" y2="38.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="29.2" y1="38.0" x2="26.4" y2="45.8" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="26.4" y1="45.8" x2="26.4" y2="54.2" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="26.4" y1="54.2" x2="29.2" y2="62.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="29.2" y1="62.0" x2="34.6" y2="68.4" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="34.6" y1="68.4" x2="41.8" y2="72.6" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="41.8" y1="72.6" x2="50.0" y2="74.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="74.0" x2="50.0" y2="18.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="18.0" x2="41.0" y2="19.3" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="41.0" y1="19.3" x2="32.7" y2="23.1" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="32.7" y1="23.1" x2="25.8" y2="29.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="25.8" y1="29.0" x2="20.9" y2="36.7" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="20.9" y1="36.7" x2="18.3" y2="45.4" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="18.3" y1="45.4" x2="18.3" y2="54.6" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="18.3" y1="54.6" x2="20.9" y2="63.3" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="20.9" y1="63.3" x2="25.8" y2="71.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="25.8" y1="71.0" x2="32.7" y2="76.9" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="32.7" y1="76.9" x2="41.0" y2="80.7" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><line x1="41.0" y1="80.7" x2="50.0" y2="82.0" stroke="url(#lg1)" stroke-width="0.8" opacity=".6"/><circle cx="50.0" cy="42.0" r="2.2" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="44.3" cy="44.3" r="2.2" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="42.0" cy="50.0" r="2.2" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="44.3" cy="55.7" r="2.2" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="50.0" cy="58.0" r="2.2" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="50.0" cy="34.0" r="2.8" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="43.1" cy="35.6" r="2.8" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="37.5" cy="40.0" r="2.8" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="34.4" cy="46.4" r="2.8" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="34.4" cy="53.6" r="2.8" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="37.5" cy="60.0" r="2.8" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="43.1" cy="64.4" r="2.8" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="50.0" cy="66.0" r="2.8" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="50.0" cy="26.0" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="41.8" cy="27.4" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="34.6" cy="31.6" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="29.2" cy="38.0" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="26.4" cy="45.8" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="26.4" cy="54.2" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="29.2" cy="62.0" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="34.6" cy="68.4" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="41.8" cy="72.6" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="50.0" cy="74.0" r="3.4" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="50.0" cy="18.0" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="41.0" cy="19.3" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="32.7" cy="23.1" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="25.8" cy="29.0" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="20.9" cy="36.7" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="18.3" cy="45.4" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="18.3" cy="54.6" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="20.9" cy="63.3" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="25.8" cy="71.0" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="32.7" cy="76.9" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="41.0" cy="80.7" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><circle cx="50.0" cy="82.0" r="4.0" fill="none" stroke="url(#lg1)" stroke-width="1.6"/><rect x="49" y="14" width="2" height="72" fill="url(#lg1)"/></svg><span>OFF LAN</span></div>
+  <h1>OLTM</h1>
+  <p class="sub">OFF LAN Ticket Manager</p>
+  <form class="login-card" id="login-form" autocomplete="on">
+    <div class="seg"><button type="button" data-mode="login" class="active">⇥ Connexion</button><button type="button" data-mode="signup">＋ Créer un compte</button></div>
+    <label class="up">Email<input type="email" name="email" placeholder="email@exemple.com" autocomplete="username" required></label>
+    <label class="up">Mot de passe<div class="pw"><input type="password" name="password" placeholder="••••••••" autocomplete="current-password" required minlength="6"><button type="button" id="pw-eye" aria-label="Afficher le mot de passe">👁</button></div></label>
+    <label class="up hidden" id="pw2-wrap">Confirmer le mot de passe<input type="password" name="password2" placeholder="••••••••" autocomplete="new-password"></label>
+    <div class="login-msg" id="login-msg"></div>
+    <button type="submit" class="primary wide" id="login-btn">⇥ Se connecter</button>
+    <button type="button" id="forgot" class="link hidden">Mot de passe oublié ?</button>
+  </form>
+  <footer class="copy">© OFF LAN — Tous droits réservés</footer>
+</section>
+
+<!-- ================= APPLI ================= -->
+<div id="app" class="hidden">
+<header>
+  <div class="brand small"><svg viewBox="10 10 46 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ddc97"/><stop offset="1" stop-color="#2b7be8"/></linearGradient></defs><line x1="50.0" y1="42.0" x2="44.3" y2="44.3" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="44.3" y1="44.3" x2="42.0" y2="50.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="42.0" y1="50.0" x2="44.3" y2="55.7" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="44.3" y1="55.7" x2="50.0" y2="58.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="58.0" x2="50.0" y2="34.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="34.0" x2="43.1" y2="35.6" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="43.1" y1="35.6" x2="37.5" y2="40.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="37.5" y1="40.0" x2="34.4" y2="46.4" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="34.4" y1="46.4" x2="34.4" y2="53.6" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="34.4" y1="53.6" x2="37.5" y2="60.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="37.5" y1="60.0" x2="43.1" y2="64.4" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="43.1" y1="64.4" x2="50.0" y2="66.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="66.0" x2="50.0" y2="26.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="26.0" x2="41.8" y2="27.4" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="41.8" y1="27.4" x2="34.6" y2="31.6" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="34.6" y1="31.6" x2="29.2" y2="38.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="29.2" y1="38.0" x2="26.4" y2="45.8" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="26.4" y1="45.8" x2="26.4" y2="54.2" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="26.4" y1="54.2" x2="29.2" y2="62.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="29.2" y1="62.0" x2="34.6" y2="68.4" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="34.6" y1="68.4" x2="41.8" y2="72.6" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="41.8" y1="72.6" x2="50.0" y2="74.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="74.0" x2="50.0" y2="18.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="50.0" y1="18.0" x2="41.0" y2="19.3" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="41.0" y1="19.3" x2="32.7" y2="23.1" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="32.7" y1="23.1" x2="25.8" y2="29.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="25.8" y1="29.0" x2="20.9" y2="36.7" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="20.9" y1="36.7" x2="18.3" y2="45.4" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="18.3" y1="45.4" x2="18.3" y2="54.6" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="18.3" y1="54.6" x2="20.9" y2="63.3" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="20.9" y1="63.3" x2="25.8" y2="71.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="25.8" y1="71.0" x2="32.7" y2="76.9" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="32.7" y1="76.9" x2="41.0" y2="80.7" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><line x1="41.0" y1="80.7" x2="50.0" y2="82.0" stroke="url(#lg2)" stroke-width="0.8" opacity=".6"/><circle cx="50.0" cy="42.0" r="2.2" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="44.3" cy="44.3" r="2.2" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="42.0" cy="50.0" r="2.2" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="44.3" cy="55.7" r="2.2" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="50.0" cy="58.0" r="2.2" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="50.0" cy="34.0" r="2.8" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="43.1" cy="35.6" r="2.8" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="37.5" cy="40.0" r="2.8" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="34.4" cy="46.4" r="2.8" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="34.4" cy="53.6" r="2.8" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="37.5" cy="60.0" r="2.8" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="43.1" cy="64.4" r="2.8" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="50.0" cy="66.0" r="2.8" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="50.0" cy="26.0" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="41.8" cy="27.4" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="34.6" cy="31.6" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="29.2" cy="38.0" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="26.4" cy="45.8" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="26.4" cy="54.2" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="29.2" cy="62.0" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="34.6" cy="68.4" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="41.8" cy="72.6" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="50.0" cy="74.0" r="3.4" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="50.0" cy="18.0" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="41.0" cy="19.3" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="32.7" cy="23.1" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="25.8" cy="29.0" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="20.9" cy="36.7" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="18.3" cy="45.4" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="18.3" cy="54.6" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="20.9" cy="63.3" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="25.8" cy="71.0" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="32.7" cy="76.9" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="41.0" cy="80.7" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><circle cx="50.0" cy="82.0" r="4.0" fill="none" stroke="url(#lg2)" stroke-width="1.6"/><rect x="49" y="14" width="2" height="72" fill="url(#lg2)"/></svg><div><b>OLTM</b><small>OFF LAN Ticket Manager</small></div></div>
+  <div class="month-nav"><button id="m-prev" aria-label="Mois précédent">‹</button><span id="m-label"></span><button id="m-next" aria-label="Mois suivant">›</button></div>
+  <button class="primary" id="btn-new">＋ Nouvelle</button>
+  <div class="user">
+    <button id="user-btn"><span class="avatar" id="avatar">?</span><span id="user-name"></span></button>
+    <div class="menu hidden" id="user-menu">
+      <div class="menu-who" id="who"></div>
+      <div id="sync"></div>
+      <button data-go="sites">📍 Base des sites</button>
+      <button data-go="reglages">⚙︎ Réglages</button>
+      <button id="logout" class="danger">Déconnexion</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="card inv-bar">
+    <span class="lbl"># N° FACTURE DU MOIS</span>
+    <button id="inv-btn" class="ghost-accent"></button>
+    <input id="inv-number" class="hidden" inputmode="numeric">
+  </div>
+
+  <!-- -------- vue principale : onglets -------- -->
+  <section id="view-main" class="card view">
+    <div class="tabs">
+      <button data-tab="list" class="active">Interventions (<span id="count">0</span>)</button>
+      <button data-tab="export">Exporter</button>
+    </div>
+    <div id="tab-list" class="tab active"><div id="month-list"></div></div>
+    <div id="tab-export" class="tab">
+      <div class="stats">
+        <div class="stat"><b id="st-n">0</b><span>Interventions</span></div>
+        <div class="stat"><b id="st-ht">0,00 €</b><span>Total HT</span></div>
+        <div class="stat"><b id="st-km">0 km</b><span>Kilométrage</span></div>
+      </div>
+      <button class="dl" id="exp-facture"><span class="ico">🧾</span><span class="t"><b>Facture OFF LAN</b><small id="d-fac"></small></span><span class="arrow">⤓</span></button>
+      <button class="dl" id="exp-workflow"><span class="ico">📋</span><span class="t"><b>Workflow</b><small id="d-wf"></small></span><span class="arrow">⤓</span></button>
+      <button class="dl" id="exp-frais"><span class="ico">📍</span><span class="t"><b>Frais kilométriques</b><small id="d-km"></small></span><span class="arrow">⤓</span></button>
+      <p class="hint center" id="missing"></p>
+    </div>
+  </section>
+
+  <!-- -------- formulaire -------- -->
+  <section id="view-form" class="card view hidden">
+    <form id="form" autocomplete="off">
+      <input type="hidden" name="id">
+      <div class="form-head"><h2 id="form-title">Nouvelle intervention</h2><button type="button" class="x" id="form-close" aria-label="Fermer">✕</button></div>
+
+      <div class="g g3">
+        <label class="up">N° TWA <i>*</i><input name="twa" placeholder="TWA012xxx" required autocapitalize="characters"></label>
+        <label class="up">Date d'intervention <i>*</i><input type="date" name="date" required></label>
+        <label class="up">Type de service <i>*</i><select name="typeService"><option>FLM TRANS</option><option>INSTALL</option><option>ASTREINTE</option><option>BEST EFFORT</option></select></label>
+      </div>
+      <div class="g g4">
+        <label class="up">Customer<select name="customer"><option>INDIGO</option><option>TELSAM</option></select></label>
+        <label class="up">Dépt. client (requester)<input name="departement" list="dl-dep" autocapitalize="characters"><small>ex : ZAYO, META, GOOGLE</small></label>
+        <label class="up">Contact Telsam<input name="contact" list="dl-contact" autocapitalize="characters"></label>
+        <label class="up">N° ticket réf client<input name="ticket" inputmode="numeric"></label>
+      </div>
+      <div class="g g2">
+        <label class="up">Site d'intervention<input name="site" list="dl-sites" id="site-input" autocapitalize="characters"></label>
+        <label class="up">Ville <span class="lc">(auto)</span><input name="ville" readonly placeholder="Remplie automatiquement"></label>
+      </div>
+      <button type="button" class="link left" id="add-site-link">+ Ajouter un site qui n'est pas dans la liste</button>
+      <div id="new-site" class="new-site hidden">
+        <p>Nouveau site : indique sa ville et les km aller-retour depuis chez toi. Il sera ajouté à ta base.</p>
+        <div class="g g2"><label class="up">Ville<input name="newVille"></label><label class="up">Km A/R<input name="newKm" type="number" inputmode="numeric" min="0"></label></div>
+      </div>
+      <label class="up">Description / objet<textarea name="objet" rows="2" placeholder="Indigo TG - Engineer request for …"></textarea></label>
+
+      <div class="g g4">
+        <label class="up">Horaires<br>départ base<input type="time" name="hDepart"></label>
+        <label class="up"><br>Arrivée site<input type="time" name="hOn" required></label>
+        <label class="up"><br>Départ site<input type="time" name="hOff" required></label>
+        <label class="up"><br>Retour base<input type="time" name="hRetour"></label>
+      </div>
+      <div class="g g2">
+        <label class="up">Temps à facturer (hh:mm)<input name="tFact" placeholder="0:00"><small>Calculé auto depuis arrivée/départ site · modifiable</small></label>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-head"><span class="up-t">Tarification</span>
+          <span class="force">Forcer : <span class="seg small" id="force"><button type="button" data-f="auto" class="active">● Auto</button><button type="button" data-f="bh">BH</button><button type="button" data-f="obh">OBH</button></span></span>
+        </div>
+        <div class="g g6">
+          <label class="up">BH visit (<span data-r="rVisitHO"></span>€)<input type="number" min="0" step="1" name="vHO"><small>Nb visite HO</small></label>
+          <label class="up">OBH visit (<span data-r="rVisitHNO"></span>€)<input type="number" min="0" step="1" name="vHNO"><small>Nb visite HNO</small></label>
+          <label class="up">BH +hrs (<span data-r="rHourHO"></span>€/h)<input type="number" min="0" step="0.5" name="hHO"><small>Heures sup HO</small></label>
+          <label class="up">OBH +hrs (<span data-r="rHourHNO"></span>€/h)<input type="number" min="0" step="0.5" name="hHNO"><small>Heures sup HNO</small></label>
+          <label class="up">Install day OBH (<span data-r="rInstHalf"></span>€)<input type="number" min="0" step="1" name="instHalf"></label>
+          <label class="up">Install day BH (<span data-r="rInstDay"></span>€)<input type="number" min="0" step="1" name="instDay"></label>
+        </div>
+        <div class="totals">
+          <div><small>TOTAL HT</small><b id="t-ht">0,00 €</b></div>
+          <div><small id="t-tva-l">TVA 20%</small><b id="t-tva">0,00 €</b></div>
+          <div><small>TOTAL TTC</small><b id="t-ttc" class="grad-t">0,00 €</b></div>
+          <label class="switch">Tâche clôturée<input type="checkbox" name="closedChk" checked><span></span></label>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-head"><span class="up-t">Frais kilométriques</span><span class="hint" id="km-hint"></span></div>
+        <div class="g g4">
+          <label class="up">Distance A/R (km)<input type="number" min="0" name="km" inputmode="numeric"><small>Remplie depuis le site</small></label>
+          <label class="up">Péages (€)<input type="number" min="0" step="0.01" name="peage" inputmode="decimal"></label>
+          <label class="up">Parking (€)<input type="number" min="0" step="0.01" name="parking" inputmode="decimal"></label>
+          <label class="up">Divers (€)<input type="number" min="0" step="0.01" name="divers" inputmode="decimal"></label>
+        </div>
+      </div>
+
+      <details class="more">
+        <summary>Autres champs du workflow</summary>
+        <div class="g g3">
+          <label class="up">Requester<input name="requester"></label>
+          <label class="up">Engineer<input name="engineer"></label>
+          <label class="up">Pays<input name="pays"></label>
+          <label class="up">TT CRM<input name="ttCrm"></label>
+          <label class="up">Status<input name="status"></label>
+          <label class="up">Contrat / Offre<input name="contrat"></label>
+          <label class="up">Request &lt;48h<input name="req48"></label>
+          <label class="up">HO/HNO<input name="hohno" readonly></label>
+        </div>
+      </details>
+      <label class="up">Notes<textarea name="notes" rows="2"></textarea></label>
+
+      <div class="actions">
+        <button type="button" id="form-cancel">Annuler</button>
+        <button type="submit" class="primary">✓ Enregistrer</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- -------- sites -------- -->
+  <section id="view-sites" class="card view hidden">
+    <div class="form-head"><h2>Base des sites</h2><button type="button" class="x" data-back aria-label="Fermer">✕</button></div>
+    <p class="hint">Ville et km aller-retour depuis ton domicile, utilisés pour la note de frais.</p>
+    <div class="g g3">
+      <label class="up">Site<input id="s-name" list="dl-sites" autocapitalize="characters"></label>
+      <label class="up">Ville<input id="s-ville"></label>
+      <label class="up">Km A/R<input id="s-km" type="number" min="0" inputmode="numeric"></label>
+    </div>
+    <button id="s-save" class="primary">Ajouter / modifier</button>
+    <input id="s-filter" placeholder="Rechercher un site…" style="margin-top:16px">
+    <div id="sites-list"></div>
+  </section>
+
+  <!-- -------- réglages -------- -->
+  <section id="view-reglages" class="card view hidden">
+    <div class="form-head"><h2>Réglages</h2><button type="button" class="x" data-back aria-label="Fermer">✕</button></div>
+    <form id="settings">
+      <h3>Ma société</h3>
+      <label class="up">Nom<input name="coName"></label>
+      <div class="g g2"><label class="up">Adresse ligne 1<input name="coAddr1"></label><label class="up">Adresse ligne 2<input name="coAddr2"></label></div>
+      <div class="g g2"><label class="up">SIRET<input name="coSiret"></label><label class="up">N° TVA<input name="coTva"></label></div>
+      <div class="g g2"><label class="up">Téléphone<input name="coTel"></label><label class="up">Email<input name="coMail"></label></div>
+      <label class="up">Bureau (note de frais)<input name="coBureau"></label>
+
+      <h3>Client facturé</h3>
+      <label class="up">Nom<input name="clName"></label>
+      <div class="g g3"><label class="up">Adresse 1<input name="clAddr1"></label><label class="up">Adresse 2<input name="clAddr2"></label><label class="up">Adresse 3<input name="clAddr3"></label></div>
+      <div class="g g3"><label class="up">Email<input name="clMail"></label><label class="up">Échéance (jours)<input name="echeance" type="number"></label><label class="up">Règlement<input name="reglement"></label></div>
+
+      <h3>Banque</h3>
+      <div class="g g2"><label class="up">IBAN<input name="iban"></label><label class="up">BIC<input name="bic"></label></div>
+      <label class="up">Domiciliation<input name="domiciliation"></label>
+      <div class="g g4"><label class="up">Banque<input name="ribBanque"></label><label class="up">Guichet<input name="ribGuichet"></label><label class="up">Compte<input name="ribCompte"></label><label class="up">Clé RIB<input name="ribCle"></label></div>
+
+      <h3>Moi</h3>
+      <div class="g g3"><label class="up">Nom<input name="nom"></label><label class="up">Prénom<input name="prenom"></label><label class="up">Engineer (workflow)<input name="engineer"></label></div>
+      <div class="g g2"><label class="up">Voiture (CV)<input name="cv" type="number"></label><label class="up">Taux km (€/km)<input name="kmRate" type="number" step="0.001"></label></div>
+
+      <h3>Tarifs (€ HT)</h3>
+      <div class="g g3">
+        <label class="up">BH visit<input name="rVisitHO" type="number"></label><label class="up">OBH visit<input name="rVisitHNO" type="number"></label><label class="up">BH +hrs<input name="rHourHO" type="number"></label>
+        <label class="up">OBH +hrs<input name="rHourHNO" type="number"></label><label class="up">Install day BH<input name="rInstDay" type="number"></label><label class="up">Install day OBH<input name="rInstHalf" type="number"></label>
+      </div>
+      <div class="g g4">
+        <label class="up">Minutes incluses<input name="inclMin" type="number" step="15"></label>
+        <label class="up">Heures BH de<input name="hoStart" type="time"></label>
+        <label class="up">à<input name="hoEnd" type="time"></label>
+        <label class="up">Visite BH dès<input name="visitHoStart" type="time"></label>
+      </div>
+      <label class="up">TVA facture (%)<input name="tva" type="number"></label>
+
+      <h3>Numérotation des factures</h3>
+      <p class="hint">Format AAAAMM + numéro. Exemple : décembre 2026 = 20261273, donc janvier 2027 = 20270174.</p>
+      <div class="g g2"><label class="up">Mois de référence<input name="invRefMonth" type="month"></label><label class="up">Numéro de ce mois<input name="invRefSeq" type="number"></label></div>
+      <div class="actions"><button type="submit" class="primary">Enregistrer les réglages</button></div>
+    </form>
+
+    <h3>Données</h3>
+    <p class="hint" id="data-hint"></p>
+    <div class="exports">
+      <label class="filebtn">Importer mon workflow Excel existant<input type="file" id="wf-import" accept=".xlsx"></label>
+      <button id="backup-export">Exporter une sauvegarde</button>
+      <label class="filebtn">Importer une sauvegarde / réglages<input type="file" id="backup-import" accept=".json,application/json"></label>
+    </div>
+    <div id="import-msg" class="hint"></div>
+  </section>
+
+  <footer class="copy">© OFF LAN — Tous droits réservés</footer>
+</main>
+</div>
+
+<datalist id="dl-sites"></datalist>
+<datalist id="dl-dep"></datalist>
+<datalist id="dl-contact"><option value="MAN"></datalist>
+<div id="toast" class="toast hidden"></div>
+
+<script src="vendor/exceljs.min.js"></script>
+<script src="logic.js"></script>
+<script src="excel.js"></script>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="auth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
