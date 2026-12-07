@@ -155,3 +155,8 @@ footer.copy { text-align:center; }
 .setup-step.done { border-color:rgba(61,220,151,.6); color:var(--accent); }
 .setup-step.done::before { content:'✓ '; }
 label.off { opacity:.4; } label.off input { background:#2a303c; cursor:not-allowed; }
+.sync-pill { display:flex; align-items:center; gap:6px; padding:8px 10px; font-size:12px; font-weight:600; background:#2a3244; }
+.sync-dot { width:10px; height:10px; border-radius:50%; background:#f5b942; flex:none; }
+.sync-dot.ok { background:var(--accent); box-shadow:0 0 8px rgba(61,220,151,.7); } .sync-dot.err { background:var(--danger); }
+.sync-dot.busy { animation:pulse 1s infinite alternate; } @keyframes pulse { to { opacity:.35; } }
+@media (max-width:560px) { #sync-label { display:none; } .sync-pill { order:2; padding:8px; } }

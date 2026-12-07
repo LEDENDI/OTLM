@@ -26,43 +26,57 @@ window.addEventListener('oltm-login', ev => {
     try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return normalize(d); } catch (e) { /* illisible */ }
     return normalize({ sites: { ...SEED_SITES } });
   }
+  const Sync = window.Sync;
+  let snap = Sync.index(Sync.ensure(db));
+  function persist() { localStorage.setItem(KEY, JSON.stringify(db)); }
   function save() {
-    db.updatedAt = Date.now(); db.dirty = true;
-    localStorage.setItem(KEY, JSON.stringify(db));
-    schedulePush();
+    Sync.stamp(db, snap); snap = Sync.index(db);
+    db.dirty = true; persist();
+    scheduleSync();
   }
   const S = () => db.settings;
 
-  // ================= synchro =================
-  const syncEl = $('#sync');
-  function syncState(t, cls) { syncEl.textContent = t; syncEl.className = cls || ''; }
-  let pushTimer = null;
-  function schedulePush() { if (Cloud.enabled) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 800); } }
-  async function push() {
-    if (!Cloud.enabled || !db.dirty) return;
-    if (!navigator.onLine) return syncState('Hors ligne · envoi en attente', 'err');
-    try {
-      syncState('Synchronisation…');
-      const { dirty, ...payload } = db;
-      await Cloud.save(payload, db.updatedAt);
-      db.dirty = false; localStorage.setItem(KEY, JSON.stringify(db));
-      syncState('✓ Synchronisé', 'ok');
-    } catch (e) { console.error(e); syncState('Synchro en attente', 'err'); }
+  // ================= synchro (fusion élément par élément) =================
+  const syncEl = $('#sync'), dot = $('#sync-dot');
+  let lastOk = 0;
+  function syncState(t, cls) {
+    syncEl.textContent = t; syncEl.className = cls || '';
+    dot.className = 'sync-dot ' + (cls || 'busy'); dot.title = t;
+    $('#sync-label').textContent = cls === 'ok' ? 'Synchronisé' : cls === 'err' ? 'Non synchronisé' : 'Synchro…';
   }
-  async function pull() {
-    if (!Cloud.enabled || !navigator.onLine) return;
+  let syncTimer = null, syncing = false, again = false;
+  function scheduleSync(delay) { if (Cloud.enabled) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, delay ?? 800); } }
+  async function sync() {
+    if (!Cloud.enabled) return;
+    if (syncing) { again = true; return; }
+    if (!navigator.onLine) return syncState('Hors ligne · tes saisies seront envoyées au retour du réseau', 'err');
+    syncing = true; syncState('Synchronisation…');
     try {
       const r = await Cloud.load();
-      if (r && r.data && !db.dirty && (!db.updatedAt || r.updatedAt > db.updatedAt)) {
-        db = normalize({ ...r.data, updatedAt: r.updatedAt, dirty: false });
-        localStorage.setItem(KEY, JSON.stringify(db));
-        refreshLists(); render();
-      } else if (db.dirty || !r) { db.dirty = true; await push(); }
-      syncState('✓ Synchronisé', 'ok');
-    } catch (e) { console.error(e); syncState('Synchro indisponible', 'err'); }
+      const remote = r && r.data ? r.data : null;
+      const before = JSON.stringify(Sync.payload(db));
+      const merged = remote ? Sync.merge(db, remote) : db;
+      db = normalize({ ...merged }); db.dirty = false;
+      snap = Sync.index(db); persist();
+      if (!remote || !Sync.same(db, remote)) await Cloud.save(Sync.payload(db), Date.now());
+      if (JSON.stringify(Sync.payload(db)) !== before) { refreshLists(); render(); }
+      lastOk = Date.now();
+      syncState('✓ Synchronisé à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), 'ok');
+    } catch (e) {
+      console.error(e);
+      db.dirty = true; persist();
+      syncState('Synchro impossible : ' + (e.message || e) + ' · nouvel essai dans 30 s', 'err');
+      scheduleSync(30000);
+    } finally {
+      syncing = false;
+      if (again) { again = false; scheduleSync(300); }
+    }
   }
-  window.addEventListener('online', () => { push(); pull(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+  window.addEventListener('online', () => scheduleSync(100));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(100); });
+  window.addEventListener('focus', () => scheduleSync(100));
+  setInterval(() => { if (document.visibilityState === 'visible') scheduleSync(0); }, 30000);
+  $('#sync-btn').onclick = () => scheduleSync(0);
 
   // ================= utilitaires =================
   function toast(msg) {
@@ -468,8 +482,7 @@ window.addEventListener('oltm-login', ev => {
     ? 'Tes données sont synchronisées avec ton compte sur tous tes appareils.'
     : "Mode local : les données restent sur cet appareil. Pour passer de l'iPhone au Mac, exporte une sauvegarde puis importe-la.";
   $('#backup-export').onclick = () => {
-    const { dirty, ...payload } = db;
-    const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(Sync.payload(db), null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `oltm-sauvegarde-${today()}.json`; a.click();
   };
   $('#backup-import').onchange = async e => {
@@ -507,7 +520,7 @@ window.addEventListener('oltm-login', ev => {
 
   // ================= démarrage =================
   refreshLists(); render(); showView('main');
-  if (Cloud.enabled) { syncState('Connexion…'); pull(); } else syncState('Mode local (sans synchro)');
+  if (Cloud.enabled) { syncState('Connexion…'); scheduleSync(0); } else { syncState('Mode local (sans synchro)', 'err'); $('#sync-label').textContent = 'Mode local'; }
   if (!S().coName && !(db.templates && db.templates.facture)) setTimeout(() => toast('Ajoute tes 3 fichiers d’origine dans l’encadré « Mise en route ».'), 900);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 }, { once: true });
