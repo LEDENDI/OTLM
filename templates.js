@@ -1,0 +1,165 @@
+// MODE « MODÈLE » : l'appli remplit TES fichiers Excel d'origine, aux mêmes cellules,
+// sans toucher à la mise en forme, aux formules ni aux autres feuilles.
+(function (root) {
+  const L = root.Logic, X = root.Excel;
+  const ExcelJS = root.ExcelJS || (typeof require !== 'undefined' ? require('exceljs') : null);
+  const { utcDate, timeVal, num, sortEntries, cellText, designation } = X._h;
+  const norm = t => String(cellText(t) ?? '').trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const clone = o => JSON.parse(JSON.stringify(o || {}));
+
+  async function open(buffer) { const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buffer); return wb; }
+
+  // ---------- WORKFLOW : remplit la feuille du mois dans ton fichier de l'année ----------
+  async function fillWorkflow(buffer, entries, month, s, invNumbers) {
+    const wb = await open(buffer);
+    const name = L.monthSheetName(month);
+    let ws = wb.worksheets.find(w => norm(w.name) === norm(name));
+    const model = ws || wb.worksheets[wb.worksheets.length - 1];
+    const styleRow = model.getRow(2), headRow = model.getRow(1);
+    const rowStyles = []; for (let c = 1; c <= 34; c++) rowStyles[c] = clone(styleRow.getCell(c).style);
+    const f0 = styleRow.getCell(32).value;
+    const totalTpl = f0 && f0.formula ? f0.formula.replace(/(\$?[A-Z]{1,3})2(?!\d)/g, '$1{r}')
+      : `(Z{r}*${s.rVisitHO})+(AA{r}*${s.rVisitHNO})+(AB{r}*${s.rHourHO})+(AC{r}*${s.rHourHNO})+(AD{r}*${s.rInstDay})+(AE{r}*${s.rInstHalf})`;
+
+    if (!ws) { // nouvelle feuille, copiée sur le dernier mois (en-tête, largeurs, styles)
+      ws = wb.addWorksheet(name);
+      for (let c = 1; c <= 34; c++) {
+        const h = headRow.getCell(c), n = ws.getCell(1, c);
+        n.value = h.value; n.style = clone(h.style);
+        const w = model.getColumn(c).width; if (w) ws.getColumn(c).width = w;
+      }
+      ws.getRow(1).height = headRow.height;
+      if (model.views && model.views.length) ws.views = clone(model.views);
+    }
+
+    // ligne « TOTAL » en bas de feuille : on la garde et on met sa somme à jour
+    let foot = 0;
+    for (let r = 2; r <= ws.rowCount && !foot; r++) for (let c = 25; c <= 34; c++) if (norm(ws.getCell(r, c).value).startsWith('TOTAL')) { foot = r; break; }
+    const list = sortEntries(entries.filter(e => e.date.startsWith(month)));
+    if (foot && list.length > foot - 2) {
+      const add = list.length - (foot - 2);
+      ws.spliceRows(foot, 0, ...Array.from({ length: add }, () => []));
+      foot += add;
+    }
+    const lastData = foot ? foot - 1 : Math.max(ws.rowCount, list.length + 1);
+    for (let r = 2; r <= lastData; r++) for (let c = 1; c <= 34; c++) ws.getCell(r, c).value = null;
+    if (foot) ws.getRow(foot).eachCell(c => {
+      const v = c.value;
+      if (v && v.formula) c.value = { formula: v.formula.replace(/^SUM\((\$?[A-Z]{1,3})\$?\d+:(\$?[A-Z]{1,3})\$?\d+\)$/i, (m, a, b) => `SUM(${a}2:${b}${lastData})`) };
+    });
+
+    const invRaw = (invNumbers && invNumbers[month]) || L.invoiceNumber(month, s);
+    const inv = Number(invRaw) || invRaw;
+    list.forEach((e, i) => {
+      const r = i + 2;
+      const vals = [
+        e.twa, e.ttCrm || null, e.status || null, e.contact || null, e.contrat || null, null, e.customer || null, e.requester || null,
+        e.departement || null, utcDate(e.date), e.typeService || null, e.objet || null, e.site || null, e.engineer || null,
+        e.pays || null, e.req48 || null, null, e.hohno || null, e.ticket ? (isNaN(+e.ticket) ? e.ticket : +e.ticket) : null,
+        timeVal(e.hDepart), timeVal(e.hOn), timeVal(e.hOff), timeVal(e.hRetour), e.closed || null,
+        e.tFact && e.tFactManual && L.toMin(e.tFact) != null ? L.toMin(e.tFact) / 1440 : { formula: `V${r}-U${r}` },
+        num(e.vHO) || null, num(e.vHNO) || null, num(e.hHO) || null, num(e.hHNO) || null, num(e.instDay) || null, num(e.instHalf) || null,
+        e.forfait !== undefined && e.forfait !== '' && e.forfait != null ? Number(e.forfait) : { formula: totalTpl.replace(/\{r\}/g, r), result: L.amount(e, s) }, inv,
+      ];
+      vals.forEach((v, c) => {
+        const cell = ws.getCell(r, c + 1);
+        cell.value = v;
+        if (!cell.style || !cell.style.numFmt) cell.style = clone(rowStyles[c + 1]);
+      });
+    });
+    if (foot) for (let r = list.length + 2; r <= lastData; r++) {
+      ws.getCell(r, 25).value = { formula: `V${r}-U${r}` };
+      ws.getCell(r, 32).value = { formula: totalTpl.replace(/\{r\}/g, r) };
+    }
+    wb.calcProperties = { ...(wb.calcProperties || {}), fullCalcOnLoad: true };
+    return wb;
+  }
+
+  // ---------- FACTURE : B1, B12, C12, H12 et lignes 15 → ligne avant « SOUS TOTAL HT » ----------
+  async function fillInvoice(buffer, entries, month, s, invNum) {
+    const wb = await open(buffer);
+    const ws = wb.worksheets[0];
+    const n = invNum || L.invoiceNumber(month, s);
+    ws.getCell('B1').value = `FACTURE ${n}`;
+    const d = L.lastDay(month);
+    ws.getCell('B12').value = d;
+    ws.getCell('C12').value = Number(n) || n;
+    const days = parseInt(String(cellText(ws.getCell('F12').value) || s.echeance || 30), 10) || 30;
+    ws.getCell('H12').value = new Date(d.getTime() + days * 86400000);
+    let last = 66;
+    for (let r = 15; r <= 300; r++) if (norm(ws.getCell('H' + r).value).startsWith('SOUS TOTAL')) { last = r - 1; break; }
+    const list = sortEntries(entries.filter(e => e.date.startsWith(month) && L.amount(e, s) > 0));
+    const capacity = last - 14;
+    if (list.length > capacity) throw new Error(`${list.length} lignes à facturer, mais ton modèle de facture n'en a que ${capacity}. Ajoute des lignes dans ton modèle (avant « SOUS TOTAL HT ») puis réimporte-le.`);
+    for (let i = 0; i < capacity; i++) {
+      const r = 15 + i, e = list[i];
+      ws.getCell('B' + r).value = e ? designation(e) : null;
+      ws.getCell('E' + r).value = e ? (e.site || null) : null;
+      ws.getCell('F' + r).value = e ? (e.departement || null) : null;
+      ws.getCell('H' + r).value = e ? L.amount(e, s) : null;
+      const j = ws.getCell('J' + r), jf = j.value && j.value.formula;
+      if (jf) j.value = { formula: jf, result: e ? L.amount(e, s) : 0 };
+    }
+    // résultats pré-calculés des totaux (affichage correct même si le tableur ne recalcule pas)
+    const ht = list.reduce((a, e) => a + L.amount(e, s), 0), tva = ht * 0.2;
+    const res = { 'SOUS TOTAL HT': ht, 'TVA': tva, 'TOTAL TTC': ht + tva, 'A PAYER': ht + tva };
+    for (let r = last + 1; r <= last + 10; r++) {
+      const k = norm(ws.getCell('H' + r).value), j = ws.getCell('J' + r);
+      if (k in res && j.value && j.value.formula) j.value = { formula: j.value.formula, result: res[k] };
+    }
+    const f2 = wb.worksheets[1];
+    if (f2) { const a4 = f2.getCell('A4'), d4 = f2.getCell('D4');
+      if (a4.value && a4.value.formula) a4.value = { formula: a4.value.formula, result: ht };
+      if (d4.value && d4.value.formula) d4.value = { formula: d4.value.formula, result: tva }; }
+    wb.calcProperties = { ...(wb.calcProperties || {}), fullCalcOnLoad: true };
+    return wb;
+  }
+
+  // ---------- NOTE DE FRAIS : colonnes repérées par leurs en-têtes ----------
+  async function fillExpenses(buffer, entries, month, s, sites) {
+    const wb = await open(buffer);
+    const ws = wb.worksheets[0];
+    let hr = 0;
+    for (let r = 1; r <= 60 && !hr; r++) ws.getRow(r).eachCell(c => { if (/^N°?$/.test(norm(c.value))) hr = r; });
+    if (!hr) throw new Error('Je ne trouve pas la colonne « N° » dans ton modèle de note de frais.');
+    const col = {};
+    for (const r of [hr, hr + 1]) ws.getRow(r).eachCell((c, ci) => {
+      const t = norm(c.value);
+      if (/^N°?$/.test(t)) col.n = ci; else if (t.startsWith('DATE')) col.date = ci; else if (t.startsWith('LIBELLE')) col.lib = ci;
+      else if (t === 'LIEU') col.lieu = ci; else if (t.startsWith('KILOMETRE')) col.km = ci; else if (t.startsWith('PEAGE')) col.peage = ci;
+      else if (t.startsWith('AVION')) col.train = ci; else if (t.startsWith('TAXI')) col.taxi = ci; else if (t.startsWith('PARKING')) col.parking = ci;
+      else if (t.startsWith('RESTAURANT')) col.resto = ci; else if (t.startsWith('DIVERS')) col.divers = ci;
+    });
+    let first = hr + 1; if (col.km && ws.getCell(hr + 1, col.km).value) first = hr + 2;
+    let last = first;
+    for (let r = first; r <= first + 400; r++) {
+      const rowTxt = []; ws.getRow(r).eachCell(c => rowTxt.push(norm(c.value)));
+      if (rowTxt.some(t => t.startsWith('TOTAUX') || t.startsWith('TOTAL'))) { last = r - 1; break; }
+      last = r;
+    }
+    const list = sortEntries(entries.filter(e => e.date.startsWith(month) && !L.isBestEffortDup(e)));
+    const capacity = last - first + 1;
+    if (list.length > capacity) throw new Error(`${list.length} déplacements, mais ton modèle de note de frais n'a que ${capacity} lignes. Ajoute des lignes puis réimporte-le.`);
+    for (let r = 1; r < hr; r++) ws.getRow(r).eachCell((c, ci) => { // « Date : Novembre 2026 »
+      if (norm(c.value).replace(/\s*:$/, '') === 'DATE') {
+        let v = ws.getCell(r, ci + 1); for (let k = 2; k < 6 && v.value == null && !v.isMerged; k++) v = ws.getCell(r, ci + k);
+        (v.isMerged ? v.master : v).value = L.monthLabel(month);
+      }
+    });
+    for (let i = 0; i < capacity; i++) {
+      const r = first + i, e = list[i];
+      const site = e ? (sites[(e.site || '').trim().toUpperCase()] || {}) : {};
+      const km = !e ? null : (e.km !== '' && e.km != null ? Number(e.km) : (site.km ?? null));
+      const set = (k, v) => { if (col[k]) ws.getCell(r, col[k]).value = v; };
+      set('n', e ? e.twa : null); set('date', e ? utcDate(e.date) : null); set('lib', e ? 'FRAIS DE DEPLACEMENT' : null);
+      set('lieu', e ? (site.ville || e.ville || e.site || null) : null); set('km', km);
+      set('peage', e ? num(e.peage) : null); set('train', e ? num(e.train) : null); set('taxi', e ? num(e.taxi) : null);
+      set('parking', e ? num(e.parking) : null); set('resto', e ? num(e.resto) : null); set('divers', e ? num(e.divers) : null);
+    }
+    wb.calcProperties = { ...(wb.calcProperties || {}), fullCalcOnLoad: true };
+    return wb;
+  }
+
+  root.Templates = { fillWorkflow, fillInvoice, fillExpenses };
+  if (typeof module !== 'undefined') module.exports = root.Templates;
+})(typeof window !== 'undefined' ? window : globalThis);

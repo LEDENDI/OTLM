@@ -20,7 +20,7 @@ window.addEventListener('oltm-login', ev => {
   // ================= stockage =================
   let db = load();
   function normalize(d) {
-    return { entries: [], sites: {}, invNumbers: {}, ...d, settings: { ...L.DEFAULT_SETTINGS, ...(d.settings || {}) } };
+    return { entries: [], sites: {}, invNumbers: {}, templates: {}, ...d, settings: { ...L.DEFAULT_SETTINGS, ...(d.settings || {}) } };
   }
   function load() {
     try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return normalize(d); } catch (e) { /* illisible */ }
@@ -104,7 +104,7 @@ window.addEventListener('oltm-login', ev => {
     $('.inv-bar').classList.toggle('hidden', name !== 'main');
     $('#user-menu').classList.add('hidden');
     if (name === 'sites') renderSites();
-    if (name === 'reglages') fillSettings();
+    if (name === 'reglages') { fillSettings(); tplStatus(); }
     window.scrollTo(0, 0);
   }
   $$('[data-back]').forEach(b => b.onclick = () => { showView('main'); render(); });
@@ -192,21 +192,54 @@ window.addEventListener('oltm-login', ev => {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
   const guard = fn => async () => { try { await fn(); } catch (e) { console.error(e); alert('Erreur pendant la création du fichier : ' + e.message); } };
+  // ----- modèles Excel (stockés dans ton compte, en base64) -----
+  db.templates = db.templates || {};
+  const b64ToBuf = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
+  const bufToB64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+  const tpl = k => db.templates[k] ? b64ToBuf(db.templates[k].b64) : null;
+  function setTpl(k, buf, name) { db.templates[k] = { b64: bufToB64(buf), name, date: today() }; }
+
   $('#exp-workflow').onclick = guard(async () => {
-    const y = month.slice(0, 4);
-    await deliver(await X.buildWorkflow(db.entries, y, S(), db.invNumbers), `Workflow ${(S().engineer || 'OFF LAN').toUpperCase()} ${y}.xlsx`);
+    const y = month.slice(0, 4), t = tpl('workflow');
+    const name = `Workflow ${(S().engineer || 'OFF LAN').toUpperCase()} ${y}.xlsx`;
+    if (t && (db.templates.workflow.year || y) === y) {
+      const wb = await window.Templates.fillWorkflow(t, db.entries, month, S(), db.invNumbers);
+      const buf = await wb.xlsx.writeBuffer();
+      setTpl('workflow', buf, db.templates.workflow.name); db.templates.workflow.year = y; save();
+      return deliver(wb, db.templates.workflow.name || name);
+    }
+    await deliver(await X.buildWorkflow(db.entries, y, S(), db.invNumbers), name);
   });
   $('#exp-facture').onclick = guard(async () => {
-    const n = invNumOrDefault(month);
-    await deliver(await X.buildInvoice(db.entries, month, S(), Number(n) || n), `OFF LAN - ${n} - ${L.monthLabel(month)}.xlsx`);
+    const n = invNumOrDefault(month), t = tpl('facture'), name = `OFF LAN - ${n} - ${L.monthLabel(month)}.xlsx`;
+    const wb = t ? await window.Templates.fillInvoice(t, db.entries, month, S(), Number(n) || n) : await X.buildInvoice(db.entries, month, S(), Number(n) || n);
+    await deliver(wb, name);
   });
   $('#exp-frais').onclick = guard(async () => {
-    await deliver(await X.buildExpenses(db.entries, month, S(), db.sites), `DEPENSES ET NOTE DE FRAIS ${month.slice(5)}${month.slice(0, 4)}.xlsx`);
+    const t = tpl('frais'), name = `DEPENSES ET NOTE DE FRAIS ${month.slice(5)}${month.slice(0, 4)}.xlsx`;
+    const wb = t ? await window.Templates.fillExpenses(t, db.entries, month, S(), db.sites) : await X.buildExpenses(db.entries, month, S(), db.sites);
+    await deliver(wb, name);
+  });
+  function tplStatus() {
+    const lab = { workflow: 'Workflow', facture: 'Facture', frais: 'Note de frais' };
+    $('#tpl-status').innerHTML = Object.keys(lab).map(k => db.templates[k]
+      ? `✓ ${lab[k]} : ${esc(db.templates[k].name)} (${frDate(db.templates[k].date)})` : `○ ${lab[k]} : pas de modèle, mise en page standard`).join('<br>');
+  }
+  $$('[data-tpl]').forEach(inp => inp.onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const buf = await f.arrayBuffer();
+      const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf.slice(0)); // vérifie que le fichier est lisible
+      setTpl(inp.dataset.tpl, buf, f.name);
+      if (inp.dataset.tpl === 'workflow') db.templates.workflow.year = (f.name.match(/20\d\d/) || [month.slice(0, 4)])[0];
+      save(); tplStatus(); toast('Modèle enregistré');
+    } catch (err) { alert('Fichier illisible : ' + err.message); }
+    e.target.value = '';
   });
 
   // ================= formulaire =================
   const form = $('#form'), F = n => form.elements[n];
-  const BILL = ['vHO', 'vHNO', 'hHO', 'hHNO', 'instDay', 'instHalf'];
+  const BILL = ['vHO', 'vHNO', 'hHO', 'hHNO', 'instDay', 'instHalf', 'forfait'];
   let force = 'auto', tFactManual = false, kmManual = false;
 
   function setForce(f) { force = f; $$('#force button').forEach(b => b.classList.toggle('active', b.dataset.f === f)); }
@@ -242,7 +275,7 @@ window.addEventListener('oltm-login', ev => {
   function recompute() {
     const e = { date: F('date').value, hOn: F('hOn').value, hOff: F('hOff').value, typeService: F('typeService').value, force };
     const b = L.computeBilling(e, S());
-    BILL.forEach(k => F(k).value = b[k] || 0);
+    BILL.forEach(k => { if (k !== 'forfait') F(k).value = b[k] || 0; });
     if (!tFactManual) F('tFact').value = hm(b.duree);
     showTotals();
   }
@@ -363,13 +396,15 @@ window.addEventListener('oltm-login', ev => {
     const f = e.target.files[0]; if (!f) return;
     $('#import-msg').textContent = 'Lecture du fichier…';
     try {
-      const rows = await X.importWorkflow(await f.arrayBuffer());
+      const buf = await f.arrayBuffer();
+      const rows = await X.importWorkflow(buf.slice(0));
+      setTpl('workflow', buf, f.name); db.templates.workflow.year = (f.name.match(/20\d\d/) || [month.slice(0, 4)])[0];
       const known = new Set(db.entries.map(x => x.twa + '|' + x.date));
       const fresh = rows.filter(r => !known.has(r.twa + '|' + r.date));
       db.entries.push(...fresh);
       for (const r of rows) if (r.invoice && !db.invNumbers[r.date.slice(0, 7)]) db.invNumbers[r.date.slice(0, 7)] = String(r.invoice);
       save(); refreshLists(); render();
-      $('#import-msg').textContent = `${fresh.length} interventions importées (${rows.length - fresh.length} déjà présentes).`;
+      $('#import-msg').textContent = `${fresh.length} interventions importées (${rows.length - fresh.length} déjà présentes). Ce fichier sert aussi de modèle pour le workflow.`; tplStatus();
     } catch (err) { $('#import-msg').textContent = 'Erreur : ' + err.message; }
     e.target.value = '';
   };

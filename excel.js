@@ -43,7 +43,7 @@
           timeVal(e.hDepart), timeVal(e.hOn), timeVal(e.hOff), timeVal(e.hRetour), e.closed || null,
           e.tFact && L.toMin(e.tFact) != null && e.tFactManual ? L.toMin(e.tFact) / 1440 : { formula: `V${r}-U${r}` },
           num(e.vHO) || null, num(e.vHNO) || null, num(e.hHO) || null, num(e.hHNO) || null, num(e.instDay) || null, num(e.instHalf) || null,
-          { formula: `(Z${r}*${s.rVisitHO})+(AA${r}*${s.rVisitHNO})+(AB${r}*${s.rHourHO})+(AC${r}*${s.rHourHNO})+(AD${r}*${s.rInstDay})+(AE${r}*${s.rInstHalf})`, result: L.amount(e, s) },
+          e.forfait !== undefined && e.forfait !== '' && e.forfait != null ? Number(e.forfait) : { formula: `(Z${r}*${s.rVisitHO})+(AA${r}*${s.rVisitHNO})+(AB${r}*${s.rHourHO})+(AC${r}*${s.rHourHNO})+(AD${r}*${s.rInstDay})+(AE${r}*${s.rInstHalf})`, result: L.amount(e, s) },
           inv,
         ]);
         row.getCell(10).numFmt = 'dd/mm/yyyy';
@@ -226,13 +226,13 @@
           date, typeService: String(g(11) || ''), objet: String(g(12) || ''), site: String(g(13) || '').trim(), engineer: String(g(14) || ''),
           pays: String(g(15) || ''), req48: String(g(16) || ''), hohno: String(g(18) || ''), ticket: String(g(19) || ''),
           hDepart: toHHMM(g(20)), hOn: toHHMM(g(21)), hOff: toHHMM(g(22)), hRetour: toHHMM(g(23)), closed: String(g(24) || ''),
-          vHO: n(26), vHNO: n(27), hHO: n(28), hHNO: n(29), instDay: n(30), instHalf: n(31), invoice: g(33) || '',
+          vHO: n(26), vHNO: n(27), hHO: n(28), hHNO: n(29), instDay: n(30), instHalf: n(31), invoice: g(33) || '', forfait: (() => { const v = row.getCell(32).value; return typeof v === 'number' ? v : ''; })(),
         });
       });
     });
     return out;
   }
 
-  root.Excel = { buildWorkflow, buildInvoice, buildExpenses, importWorkflow };
+  root.Excel = { buildWorkflow, buildInvoice, buildExpenses, importWorkflow, _h: { utcDate, timeVal, num, sortEntries, cellText, designation } };
   if (typeof module !== 'undefined') module.exports = root.Excel;
 })(typeof window !== 'undefined' ? window : globalThis);

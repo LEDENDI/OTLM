@@ -87,6 +87,7 @@
   function amount(e, s) {
     s = s || DEFAULT_SETTINGS;
     const n = x => Number(x) || 0;
+    if (e.forfait !== undefined && e.forfait !== '' && e.forfait != null) return n(e.forfait);
     return n(e.vHO) * s.rVisitHO + n(e.vHNO) * s.rVisitHNO + n(e.hHO) * s.rHourHO + n(e.hHNO) * s.rHourHNO
       + n(e.instDay) * s.rInstDay + n(e.instHalf) * s.rInstHalf;
   }

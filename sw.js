@@ -1,6 +1,6 @@
 // Cache hors ligne. Changer VERSION à chaque mise à jour de l'appli.
-const VERSION = 'oltm-3';
-const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'excel.js', 'config.js', 'vendor/supabase.js', 'auth.js', 'app.js', 'vendor/exceljs.min.js',
+const VERSION = 'oltm-4';
+const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'excel.js', 'templates.js', 'config.js', 'vendor/supabase.js', 'auth.js', 'app.js', 'vendor/exceljs.min.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
