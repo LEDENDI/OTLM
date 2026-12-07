@@ -76,9 +76,31 @@
   }
 
   // ---------- FACTURE : B1, B12, C12, H12 et lignes 15 → ligne avant « SOUS TOTAL HT » ----------
-  async function fillInvoice(buffer, entries, month, s, invNum) {
+  // Références bancaires (modèle intégré à l'appli : le RIB n'y est pas, il vient de tes réglages)
+  function fillBank(ws, s) {
+    const iban = String(s.iban || '').replace(/\s+/g, '').toUpperCase();
+    const setIf = (a, v) => { if (v !== '' && v != null && (ws.getCell(a).value == null || ws.getCell(a).value === '')) ws.getCell(a).value = v; };
+    const asNum = v => /^[1-9]\d*$/.test(String(v)) ? Number(v) : (v || null);
+    if (iban) {
+      setIf('C75', iban.slice(0, 4)); setIf('D75', asNum(iban.slice(4, 8)));
+      setIf('E75', iban.slice(8, 24).replace(/(.{4})(?=.)/g, '$1 ')); setIf('F75', asNum(iban.slice(24)));
+    }
+    setIf('I75', s.bic || null);
+    setIf('B77', asNum(s.ribBanque)); setIf('C77', s.ribGuichet ? Number(s.ribGuichet) || s.ribGuichet : null);
+    setIf('D77', s.ribCompte || null); setIf('F77', s.ribCle || null);
+  }
+  // En-têtes société / client (modèle intégré : ces infos viennent de tes réglages, pas du code public)
+  function fillParties(ws, s) {
+    const setIf = (a, v) => { if (v && (ws.getCell(a).value == null || ws.getCell(a).value === '')) ws.getCell(a).value = v; };
+    setIf('B2', s.coName); setIf('B3', s.coAddr1); setIf('B4', s.coAddr2);
+    setIf('B5', s.coSiret && 'Siret: ' + s.coSiret); setIf('B6', s.coTva && 'Numéro Tva: ' + s.coTva);
+    setIf('B7', s.coTel && (/^\d+$/.test(s.coTel) ? Number(s.coTel) : s.coTel)); setIf('B8', s.coMail && { text: s.coMail, hyperlink: 'mailto:' + s.coMail });
+    setIf('H2', s.clName); setIf('H3', s.clAddr1); setIf('H4', s.clAddr2); setIf('H5', s.clAddr3); setIf('H7', s.clMail && { text: s.clMail, hyperlink: 'mailto:' + s.clMail });
+  }
+  async function fillInvoice(buffer, entries, month, s, invNum, withSettings) {
     const wb = await open(buffer);
     const ws = wb.worksheets[0];
+    if (withSettings) { fillParties(ws, s); fillBank(ws, s); }
     const n = invNum || L.invoiceNumber(month, s);
     ws.getCell('B1').value = `FACTURE ${n}`;
     const d = L.lastDay(month);

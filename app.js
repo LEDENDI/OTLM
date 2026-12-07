@@ -236,8 +236,11 @@ window.addEventListener('oltm-login', ev => {
     return { wb: await X.buildWorkflow(db.entries, y, S(), db.invNumbers), name };
   }
   async function makeFacture() {
-    const n = invNumOrDefault(month), t = tpl('facture');
-    const wb = t ? await window.Templates.fillInvoice(t, db.entries, month, S(), Number(n) || n) : await X.buildInvoice(db.entries, month, S(), Number(n) || n);
+    const n = invNumOrDefault(month), own = tpl('facture');
+    // ton modèle importé, sinon le modèle OFF LAN intégré à l'appli (RIB ajouté depuis tes réglages)
+    const t = own || await (await fetch('vendor/facture-modele.xlsx')).arrayBuffer();
+    if (!own && (!S().coName || !S().iban)) alert('Ta société, ton client ou ton RIB ne sont pas encore renseignés. Va dans ⚙︎ Réglages > « Importer une sauvegarde / réglages » et choisis le fichier oltm-reglages.json, puis régénère la facture.');
+    const wb = await window.Templates.fillInvoice(t, db.entries, month, S(), Number(n) || n, !own);
     return { wb, name: `OFF LAN - ${n} - ${L.monthLabel(month)}.xlsx` };
   }
   async function makeFrais() {
