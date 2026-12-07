@@ -61,8 +61,10 @@
   }
 
   // ---------- FACTURE ----------
+  // Désignation de la facture : « TWA011698 le 01 Novembre 2026 »
   function designation(e) {
-    return `${e.date.split('-').reverse().join('/')} - ${e.twa} - ${e.typeService || ''} ${e.hohno || ''}`.trim();
+    const [y, m, d] = e.date.split('-');
+    return `${e.twa} le ${d} ${L.MOIS_FR[+m - 1]} ${y}`;
   }
   async function buildInvoice(entries, month, s, invNum) {
     const wb = new ExcelJS.Workbook();
