@@ -346,8 +346,10 @@ window.addEventListener('oltm-login', ev => {
   function applyBE() {
     const be = isBE();
     $('#be-box').classList.toggle('hidden', !be);
-    $('#tarif-grid').classList.toggle('hidden', be);
-    $('#forfait-row').classList.toggle('hidden', be);
+    // grisés (désactivés) en Best Effort : heures, tarifs et kilomètres
+    const off = ['hDepart', 'hOn', 'hOff', 'hRetour', 'tFact', 'km', 'parking', 'divers', 'forfait', ...BILL.filter(k => k !== 'forfait')];
+    off.forEach(n => { const el = F(n); el.disabled = be; el.closest('label')?.classList.toggle('off', be); if (be && !['forfait', ...BILL].includes(n)) el.value = ''; });
+    $('#tarif-grid').classList.toggle('off', be);
     $('#force-wrap').classList.toggle('hidden', be);
     F('hOn').required = F('hOff').required = !be;
     const lbl = $('#peage-lbl');
@@ -382,7 +384,7 @@ window.addEventListener('oltm-login', ev => {
   function siteInfo(fillKm) {
     const k = siteKey(F('site').value), s = db.sites[k];
     F('ville').value = s ? s.ville : '';
-    if (s && (fillKm || !kmManual)) F('km').value = s.km;
+    if (s && (fillKm || !kmManual) && F('typeService').value !== 'BEST EFFORT') F('km').value = s.km;
     $('#km-hint').textContent = s ? `${s.km} km A/R depuis le domicile` : '';
     $('#new-site').classList.toggle('hidden', !k || !!s);
   }
@@ -410,6 +412,7 @@ window.addEventListener('oltm-login', ev => {
     fd.site = siteKey(fd.site); fd.departement = (fd.departement || '').trim().toUpperCase();
     fd.twa = fd.twa.trim().toUpperCase(); fd.contact = (fd.contact || '').toUpperCase();
     fd.hohno = F('hohno').value; fd.force = force; fd.tFactManual = tFactManual;
+    if (F('typeService').value === 'BEST EFFORT') { fd.forfait = F('forfait').value; ['vHO', 'vHNO', 'hHO', 'hHNO', 'instDay', 'instHalf'].forEach(k => fd[k] = 0); fd.km = '0'; fd.hohno = ''; }
     fd.closed = F('closedChk').checked ? 'Y' : 'N'; delete fd.closedChk;
     if (fd.site && !db.sites[fd.site]) {
       if (fd.newVille) db.sites[fd.site] = { ville: fd.newVille.trim(), km: Number(fd.newKm || fd.km) || 0 };
@@ -505,6 +508,6 @@ window.addEventListener('oltm-login', ev => {
   // ================= démarrage =================
   refreshLists(); render(); showView('main');
   if (Cloud.enabled) { syncState('Connexion…'); pull(); } else syncState('Mode local (sans synchro)');
-  if (!S().coName) setTimeout(() => toast('Pense à remplir tes infos dans le menu ⚙︎ Réglages.'), 900);
+  if (!S().coName && !(db.templates && db.templates.facture)) setTimeout(() => toast('Ajoute tes 3 fichiers d’origine dans l’encadré « Mise en route ».'), 900);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 }, { once: true });

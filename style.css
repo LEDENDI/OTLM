@@ -154,3 +154,4 @@ footer.copy { text-align:center; }
 .setup-step { margin-bottom:8px; text-align:left; }
 .setup-step.done { border-color:rgba(61,220,151,.6); color:var(--accent); }
 .setup-step.done::before { content:'✓ '; }
+label.off { opacity:.4; } label.off input { background:#2a303c; cursor:not-allowed; }
