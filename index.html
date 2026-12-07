@@ -66,11 +66,13 @@
     </div>
     <div id="tab-list" class="tab active"><div id="month-list"></div></div>
     <div id="tab-export" class="tab">
+      <div id="month-end" class="be-box hidden"><b>📅 Fin de mois</b> : pense à générer tes fichiers de ce mois.</div>
       <div class="stats">
         <div class="stat"><b id="st-n">0</b><span>Interventions</span></div>
         <div class="stat"><b id="st-ht">0,00 €</b><span>Total HT</span></div>
         <div class="stat"><b id="st-km">0 km</b><span>Kilométrage</span></div>
       </div>
+      <button class="primary wide" id="exp-all" style="width:100%;margin-bottom:12px">⤓ Générer les 3 fichiers du mois</button>
       <button class="dl" id="exp-facture"><span class="ico">🧾</span><span class="t"><b>Facture OFF LAN</b><small id="d-fac"></small></span><span class="arrow">⤓</span></button>
       <button class="dl" id="exp-workflow"><span class="ico">📋</span><span class="t"><b>Workflow</b><small id="d-wf"></small></span><span class="arrow">⤓</span></button>
       <button class="dl" id="exp-frais"><span class="ico">📍</span><span class="t"><b>Frais kilométriques</b><small id="d-km"></small></span><span class="arrow">⤓</span></button>
@@ -255,6 +257,7 @@
 <datalist id="dl-dep"></datalist>
 <datalist id="dl-contact"><option value="MAN"></datalist>
 <div id="toast" class="toast hidden"></div>
+<div id="share-ready" class="share-ready hidden"><span id="share-ready-txt"></span><button class="primary" id="share-ready-btn">Enregistrer</button></div>
 
 <script src="vendor/exceljs.min.js"></script>
 <script src="logic.js"></script>

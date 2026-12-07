@@ -135,6 +135,10 @@ window.addEventListener('oltm-login', ev => {
     $('#inv-btn').classList.remove('hidden'); $('#inv-number').classList.add('hidden');
 
     const list = monthEntries(month);
+    const t0 = today(), dNow = +t0.slice(8), endOfMonth = L.lastDay(t0.slice(0, 7)).getUTCDate();
+    const prevM = (() => { const [y, m] = t0.slice(0, 7).split('-').map(Number); return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7); })();
+    const showEnd = (month === t0.slice(0, 7) && dNow >= endOfMonth - 2) || (month === prevM && dNow <= 10);
+    $('#month-end').classList.toggle('hidden', !showEnd || !list.length);
     const ht = list.reduce((a, e) => a + L.amount(e, S()), 0);
     const km = list.reduce((a, e) => a + kmOf(e), 0);
     const peages = list.filter(e => Number(e.peage) > 0 && e.typeService !== 'BEST EFFORT').length;
@@ -180,16 +184,36 @@ window.addEventListener('oltm-login', ev => {
   };
 
   // ================= exports =================
-  async function deliver(wb, name) {
-    const buf = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const file = new File([blob], name, { type: blob.type });
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
-    if (ios && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
+  const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const isTouch = () => /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  function download(blob, name) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  // iPhone : feuille de partage (Enregistrer dans Fichiers, Mail…). Mac : téléchargement.
+  // Si iOS refuse le partage (fichier trop long à créer), on affiche un bouton « Enregistrer » à toucher.
+  async function shareFiles(files, title) {
+    if (!(isTouch() && navigator.canShare && navigator.canShare({ files }))) return false;
+    try { await navigator.share({ files, title }); return true; }
+    catch (e) {
+      if (e.name === 'AbortError') return true;
+      if (e.name === 'NotAllowedError') {
+        const bar = $('#share-ready');
+        $('#share-ready-txt').textContent = files.length > 1 ? `${files.length} fichiers prêts` : files[0].name;
+        bar.classList.remove('hidden');
+        $('#share-ready-btn').onclick = async () => {
+          bar.classList.add('hidden');
+          try { await navigator.share({ files, title }); } catch (err) { if (err.name !== 'AbortError') files.forEach(f => download(f, f.name)); }
+        };
+        return true;
+      }
+      return false;
+    }
+  }
+  async function deliver(wb, name) {
+    const file = new File([await wb.xlsx.writeBuffer()], name, { type: XLSX_TYPE });
+    if (await shareFiles([file], name)) return;
+    download(file, name);
   }
   const guard = fn => async () => { try { await fn(); } catch (e) { console.error(e); alert('Erreur pendant la création du fichier : ' + e.message); } };
   // ----- modèles Excel (stockés dans ton compte, en base64) -----
@@ -199,26 +223,40 @@ window.addEventListener('oltm-login', ev => {
   const tpl = k => db.templates[k] ? b64ToBuf(db.templates[k].b64) : null;
   function setTpl(k, buf, name) { db.templates[k] = { b64: bufToB64(buf), name, date: today() }; }
 
-  $('#exp-workflow').onclick = guard(async () => {
+  // Chaque export renvoie { wb, name } ; on peut les livrer un par un ou tous ensemble.
+  async function makeWorkflow() {
     const y = month.slice(0, 4), t = tpl('workflow');
     const name = `Workflow ${(S().engineer || 'OFF LAN').toUpperCase()} ${y}.xlsx`;
     if (t && (db.templates.workflow.year || y) === y) {
       const wb = await window.Templates.fillWorkflow(t, db.entries, month, S(), db.invNumbers);
       const buf = await wb.xlsx.writeBuffer();
       setTpl('workflow', buf, db.templates.workflow.name); db.templates.workflow.year = y; save();
-      return deliver(wb, db.templates.workflow.name || name);
+      return { wb, name: db.templates.workflow.name || name };
     }
-    await deliver(await X.buildWorkflow(db.entries, y, S(), db.invNumbers), name);
-  });
-  $('#exp-facture').onclick = guard(async () => {
-    const n = invNumOrDefault(month), t = tpl('facture'), name = `OFF LAN - ${n} - ${L.monthLabel(month)}.xlsx`;
+    return { wb: await X.buildWorkflow(db.entries, y, S(), db.invNumbers), name };
+  }
+  async function makeFacture() {
+    const n = invNumOrDefault(month), t = tpl('facture');
     const wb = t ? await window.Templates.fillInvoice(t, db.entries, month, S(), Number(n) || n) : await X.buildInvoice(db.entries, month, S(), Number(n) || n);
-    await deliver(wb, name);
-  });
-  $('#exp-frais').onclick = guard(async () => {
-    const t = tpl('frais'), name = `DEPENSES ET NOTE DE FRAIS ${month.slice(5)}${month.slice(0, 4)}.xlsx`;
+    return { wb, name: `OFF LAN - ${n} - ${L.monthLabel(month)}.xlsx` };
+  }
+  async function makeFrais() {
+    const t = tpl('frais');
     const wb = t ? await window.Templates.fillExpenses(t, db.entries, month, S(), db.sites) : await X.buildExpenses(db.entries, month, S(), db.sites);
-    await deliver(wb, name);
+    return { wb, name: `DEPENSES ET NOTE DE FRAIS ${month.slice(5)}${month.slice(0, 4)}.xlsx` };
+  }
+  $('#exp-workflow').onclick = guard(async () => { const r = await makeWorkflow(); await deliver(r.wb, r.name); });
+  $('#exp-facture').onclick = guard(async () => { const r = await makeFacture(); await deliver(r.wb, r.name); });
+  $('#exp-frais').onclick = guard(async () => { const r = await makeFrais(); await deliver(r.wb, r.name); });
+  $('#exp-all').onclick = guard(async () => {
+    const btn = $('#exp-all'); btn.disabled = true; const label = btn.innerHTML; btn.textContent = 'Création des 3 fichiers…';
+    try {
+      const parts = [await makeFacture(), await makeWorkflow(), await makeFrais()];
+      const files = await Promise.all(parts.map(async p => new File([await p.wb.xlsx.writeBuffer()], p.name, { type: XLSX_TYPE })));
+      if (await shareFiles(files, `Fichiers ${L.monthLabel(month)}`)) return;
+      for (const f of files) { download(f, f.name); await new Promise(r => setTimeout(r, 700)); }
+      toast('3 fichiers téléchargés');
+    } finally { btn.disabled = false; btn.innerHTML = label; }
   });
   function tplStatus() {
     const lab = { workflow: 'Workflow', facture: 'Facture', frais: 'Note de frais' };
