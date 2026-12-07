@@ -58,6 +58,16 @@
     <input id="inv-number" class="hidden" inputmode="numeric">
   </div>
 
+  <!-- -------- mise en route : tes 3 fichiers d'origine -------- -->
+  <section id="setup" class="card hidden">
+    <h2>Mise en route : tes 3 fichiers d'origine</h2>
+    <p class="hint">L'appli garde exactement leur format et remplit seulement les lignes à ta place. À faire une seule fois : ils sont ensuite enregistrés dans ton compte, sur iPhone et Mac.</p>
+    <label class="filebtn setup-step" id="st-wf">1. Mon workflow (Workflow … 2026.xlsx)<input type="file" data-tpl="workflow" data-import="1" accept=".xlsx"></label>
+    <label class="filebtn setup-step" id="st-fac">2. Ma facture OFF LAN (OFF LAN - … .xlsx)<input type="file" data-tpl="facture" accept=".xlsx"></label>
+    <label class="filebtn setup-step" id="st-frais">3. Ma note de frais (DEPENSES ET NOTE DE FRAIS 2026.xlsx)<input type="file" data-tpl="frais" accept=".xlsx"></label>
+    <div id="setup-msg" class="hint" style="margin-top:8px"></div>
+  </section>
+
   <!-- -------- vue principale : onglets -------- -->
   <section id="view-main" class="card view">
     <div class="tabs">

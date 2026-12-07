@@ -137,13 +137,22 @@
     return wb;
   }
 
-  // ---------- NOTE DE FRAIS : colonnes repérées par leurs en-têtes ----------
+  // ---------- NOTE DE FRAIS : ton classeur de l'année (un onglet par mois) ----------
+  function findMonthSheet(wb, month) {
+    const label = norm(L.monthLabel(month)), mois = L.MOIS[+month.slice(5) - 1], year = month.slice(0, 4);
+    const sheets = wb.worksheets.filter(w => !/SITE|REGUL/.test(norm(w.name)));
+    const byDate = sheets.find(w => { for (let r = 1; r <= 8; r++) for (let c = 1; c <= 4; c++) if (norm(w.getCell(r, c).value) === label) return true; return false; });
+    return byDate
+      || sheets.find(w => norm(w.name).replace(/\s+/g, ' ') === `${mois} ${year}`)
+      || sheets.find(w => norm(w.name).startsWith(mois))
+      || null;
+  }
   async function fillExpenses(buffer, entries, month, s, sites) {
     const wb = await open(buffer);
-    const ws = wb.worksheets[0];
+    const ws = findMonthSheet(wb, month) || wb.worksheets[0];
     let hr = 0;
     for (let r = 1; r <= 60 && !hr; r++) ws.getRow(r).eachCell(c => { if (/^N°?$/.test(norm(c.value))) hr = r; });
-    if (!hr) throw new Error('Je ne trouve pas la colonne « N° » dans ton modèle de note de frais.');
+    if (!hr) throw new Error('Je ne trouve pas la colonne « N° » dans ta note de frais.');
     const col = {};
     for (const r of [hr, hr + 1]) ws.getRow(r).eachCell((c, ci) => {
       const t = norm(c.value);
@@ -152,36 +161,72 @@
       else if (t.startsWith('AVION')) col.train = ci; else if (t.startsWith('TAXI')) col.taxi = ci; else if (t.startsWith('PARKING')) col.parking = ci;
       else if (t.startsWith('RESTAURANT')) col.resto = ci; else if (t.startsWith('DIVERS')) col.divers = ci;
     });
-    let first = hr + 1; if (col.km && ws.getCell(hr + 1, col.km).value) first = hr + 2;
-    let last = first;
-    for (let r = first; r <= first + 400; r++) {
-      const rowTxt = []; ws.getRow(r).eachCell(c => rowTxt.push(norm(c.value)));
-      if (rowTxt.some(t => t.startsWith('TOTAUX') || t.startsWith('TOTAL'))) { last = r - 1; break; }
-      last = r;
-    }
+    const first = hr + 2;
+    let foot = 0;
+    for (let r = first; r <= first + 400 && !foot; r++) ws.getRow(r).eachCell(c => { if (norm(c.value).startsWith('TOTAUX')) foot = r; });
+    const last = foot ? foot - 1 : first + 60;
     const list = sortEntries(entries.filter(e => e.date.startsWith(month) && !L.isBestEffortDup(e)));
     const capacity = last - first + 1;
-    if (list.length > capacity) throw new Error(`${list.length} déplacements, mais ton modèle de note de frais n'a que ${capacity} lignes. Ajoute des lignes puis réimporte-le.`);
-    for (let r = 1; r < hr; r++) ws.getRow(r).eachCell((c, ci) => { // « Date : Novembre 2026 »
+    if (list.length > capacity) throw new Error(`${list.length} déplacements, mais l'onglet « ${ws.name} » n'a que ${capacity} lignes. Ajoute des lignes avant « Totaux » dans ton fichier puis réimporte-le.`);
+    // « Date : Novembre 2026 »
+    for (let r = 1; r < hr; r++) ws.getRow(r).eachCell((c, ci) => {
       if (norm(c.value).replace(/\s*:$/, '') === 'DATE') {
         let v = ws.getCell(r, ci + 1); for (let k = 2; k < 6 && v.value == null && !v.isMerged; k++) v = ws.getCell(r, ci + k);
         (v.isMerged ? v.master : v).value = L.monthLabel(month);
       }
     });
+    const libDefault = col.lib ? (cellText(ws.getCell(first, col.lib).value) || 'FRAIS DE DEPLACEMENT') : null;
     for (let i = 0; i < capacity; i++) {
       const r = first + i, e = list[i];
       const site = e ? (sites[(e.site || '').trim().toUpperCase()] || {}) : {};
       const km = !e ? null : (e.km !== '' && e.km != null ? Number(e.km) : (site.km ?? null));
       const set = (k, v) => { if (col[k]) ws.getCell(r, col[k]).value = v; };
-      set('n', e ? e.twa : null); set('date', e ? utcDate(e.date) : null); set('lib', e ? 'FRAIS DE DEPLACEMENT' : null);
+      set('n', e ? e.twa : null); set('date', e ? utcDate(e.date) : null);
+      if (col.lib && e && !cellText(ws.getCell(r, col.lib).value)) ws.getCell(r, col.lib).value = libDefault;
       set('lieu', e ? (site.ville || e.ville || e.site || null) : null); set('km', km);
       set('peage', e ? num(e.peage) : null); set('train', e ? num(e.train) : null); set('taxi', e ? num(e.taxi) : null);
       set('parking', e ? num(e.parking) : null); set('resto', e ? num(e.resto) : null); set('divers', e ? num(e.divers) : null);
     }
+    // ligne « Totaux » : les sommes couvrent toutes les lignes du mois
+    if (foot) ws.getRow(foot).eachCell(c => {
+      const v = c.value;
+      if (v && v.formula) c.value = { formula: v.formula.replace(/^SUM\((\$?[A-Z]{1,3})\$?\d+:(\$?[A-Z]{1,3})\$?\d+\)$/i, (m, a, b) => `SUM(${a}${first}:${b}${last})`) };
+    });
+    // on met l'onglet du mois au premier plan à l'ouverture
+    wb.views = [{ ...(wb.views && wb.views[0] || {}), activeTab: wb.worksheets.indexOf(ws), firstSheet: 0 }];
+    wb.worksheets.forEach(w => { if (w.views && w.views[0]) w.views[0].tabSelected = w === ws; });
     wb.calcProperties = { ...(wb.calcProperties || {}), fullCalcOnLoad: true };
     return wb;
   }
 
-  root.Templates = { fillWorkflow, fillInvoice, fillExpenses };
+  // Onglet « SITES DATABASE » : nom, adresse, distance aller (on stocke l'aller-retour)
+  async function readSitesDatabase(buffer) {
+    const wb = await open(buffer);
+    const ws = wb.worksheets.find(w => norm(w.name).includes('SITE'));
+    if (!ws) return {};
+    let hr = 0, cName = 0, cAddr = 0, cDist = 0;
+    for (let r = 1; r <= 20 && !hr; r++) ws.getRow(r).eachCell((c, ci) => {
+      const t = norm(c.value);
+      if (t.startsWith('NOM DU SITE')) { hr = r; cName = ci; } else if (t.startsWith('ADRESSE DU SITE')) cAddr = ci; else if (t.startsWith('DISTANCE')) cDist = ci;
+    });
+    if (!hr) return {};
+    const out = {};
+    for (let r = hr + 1; r <= ws.rowCount; r++) {
+      const name = String(cellText(ws.getCell(r, cName).value) || '').trim(); if (!name) continue;
+      const addr = String(cellText(ws.getCell(r, cAddr).value) || '');
+      const d = parseFloat(String(cellText(ws.getCell(r, cDist).value) || '').replace(',', '.'));
+      const m = /\b\d{5}\s+([^,]+)$/.exec(addr.trim());
+      const ville = m ? m[1].trim() : addr;
+      const parts = name.split('/').map(p => p.trim()).filter(Boolean);
+      const brand = parts[0].includes(' ') ? parts[0].split(' ').slice(0, -1).join(' ') : '';
+      parts.forEach((p, i) => {
+        const full = (i > 0 && !p.includes(' ') && brand ? `${brand} ${p}` : p).toUpperCase().replace(/\s+/g, ' ');
+        if (!isNaN(d)) out[full] = { ville, km: Math.round(d * 2), adresse: addr };
+      });
+    }
+    return out;
+  }
+
+  root.Templates = { fillWorkflow, fillInvoice, fillExpenses, readSitesDatabase };
   if (typeof module !== 'undefined') module.exports = root.Templates;
 })(typeof window !== 'undefined' ? window : globalThis);

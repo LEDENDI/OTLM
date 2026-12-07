@@ -127,7 +127,7 @@ window.addEventListener('oltm-login', ev => {
   const invNumOrDefault = m => db.invNumbers[m] || String(L.invoiceNumber(m, S()));
 
   function render() {
-    showUser();
+    showUser(); if (db.templates) renderSetup();
     $('#m-label').textContent = L.monthLabel(month);
     const moisNom = L.monthLabel(month).split(' ')[0];
     const n = invNum(month);
@@ -245,8 +245,12 @@ window.addEventListener('oltm-login', ev => {
   }
   async function makeFrais() {
     const t = tpl('frais');
-    const wb = t ? await window.Templates.fillExpenses(t, db.entries, month, S(), db.sites) : await X.buildExpenses(db.entries, month, S(), db.sites);
-    return { wb, name: `DEPENSES ET NOTE DE FRAIS ${month.slice(5)}${month.slice(0, 4)}.xlsx` };
+    if (t) { // ton classeur de l'année : on remplit l'onglet du mois et on garde le fichier à jour
+      const wb = await window.Templates.fillExpenses(t, db.entries, month, S(), db.sites);
+      setTpl('frais', await wb.xlsx.writeBuffer(), db.templates.frais.name); save();
+      return { wb, name: db.templates.frais.name || `DEPENSES ET NOTE DE FRAIS ${month.slice(0, 4)}.xlsx` };
+    }
+    return { wb: await X.buildExpenses(db.entries, month, S(), db.sites), name: `DEPENSES ET NOTE DE FRAIS ${month.slice(5)}${month.slice(0, 4)}.xlsx` };
   }
   $('#exp-workflow').onclick = guard(async () => { const r = await makeWorkflow(); await deliver(r.wb, r.name); });
   $('#exp-facture').onclick = guard(async () => { const r = await makeFacture(); await deliver(r.wb, r.name); });
@@ -261,7 +265,15 @@ window.addEventListener('oltm-login', ev => {
       toast('3 fichiers téléchargés');
     } finally { btn.disabled = false; btn.innerHTML = label; }
   });
+  function renderSetup() {
+    const t = db.templates || {};
+    $('#st-wf').classList.toggle('done', !!t.workflow); $('#st-fac').classList.toggle('done', !!t.facture); $('#st-frais').classList.toggle('done', !!t.frais);
+    const need = !t.workflow || !t.facture;
+    $('#setup').classList.toggle('hidden', !need && !!t.frais || db.setupDismissed && !need);
+    $('#setup-msg').textContent = !t.frais && !need ? 'Il manque seulement la note de frais en Excel : en attendant, l\'appli utilise une mise en page copiée sur ton PDF.' : '';
+  }
   function tplStatus() {
+    if (typeof renderSetup === 'function') renderSetup();
     const lab = { workflow: 'Workflow', facture: 'Facture', frais: 'Note de frais' };
     $('#tpl-status').innerHTML = Object.keys(lab).map(k => db.templates[k]
       ? `✓ ${lab[k]} : ${esc(db.templates[k].name)} (${frDate(db.templates[k].date)})` : `○ ${lab[k]} : pas de modèle, mise en page standard`).join('<br>');
@@ -272,8 +284,23 @@ window.addEventListener('oltm-login', ev => {
       const buf = await f.arrayBuffer();
       const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf.slice(0)); // vérifie que le fichier est lisible
       setTpl(inp.dataset.tpl, buf, f.name);
-      if (inp.dataset.tpl === 'workflow') db.templates.workflow.year = (f.name.match(/20\d\d/) || [month.slice(0, 4)])[0];
-      save(); tplStatus(); toast('Modèle enregistré');
+      let msg = 'Modèle enregistré';
+      if (inp.dataset.tpl === 'workflow') {
+        db.templates.workflow.year = (f.name.match(/20\d\d/) || [month.slice(0, 4)])[0];
+        const rows = await X.importWorkflow(buf.slice(0));
+        const known = new Set(db.entries.map(x => x.twa + '|' + x.date));
+        const fresh = rows.filter(r => !known.has(r.twa + '|' + r.date));
+        db.entries.push(...fresh);
+        for (const r of rows) if (r.invoice && !db.invNumbers[r.date.slice(0, 7)]) db.invNumbers[r.date.slice(0, 7)] = String(r.invoice);
+        msg = `Workflow enregistré · ${fresh.length} interventions reprises`;
+      }
+      if (inp.dataset.tpl === 'frais') {
+        const sdb = await window.Templates.readSitesDatabase(buf.slice(0));
+        let added = 0;
+        for (const [k, v] of Object.entries(sdb)) if (!db.sites[k]) { db.sites[k] = { ville: v.ville, km: v.km }; added++; }
+        msg = `Note de frais enregistrée · ${added} sites ajoutés depuis ta SITES DATABASE`;
+      }
+      save(); refreshLists(); tplStatus(); render(); toast(msg);
     } catch (err) { alert('Fichier illisible : ' + err.message); }
     e.target.value = '';
   });
