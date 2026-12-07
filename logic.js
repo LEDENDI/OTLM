@@ -99,7 +99,7 @@
     return Number(`${y}${String(m).padStart(2, '0')}${seq}`);
   }
   // Lignes « Best Effort » (B-E TWA…) : même déplacement qu'une autre intervention, pas de km en plus.
-  function isBestEffortDup(e) { return /^B-?E[\s-]/i.test(String(e.twa || '').trim()); }
+  function isBestEffortDup(e) { return /^B-?E[\s-]/i.test(String(e.twa || '').trim()) || e.typeService === 'BEST EFFORT'; }
   function parseTicket(objet) {
     const m = /\b0*(\d{5,8})\b/.exec(objet || '');
     return m ? m[1] : '';

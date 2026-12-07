@@ -118,9 +118,10 @@
 
       <div class="sub-card">
         <div class="sub-head"><span class="up-t">Tarification</span>
-          <span class="force">Forcer : <span class="seg small" id="force"><button type="button" data-f="auto" class="active">● Auto</button><button type="button" data-f="bh">BH</button><button type="button" data-f="obh">OBH</button></span></span>
+          <span class="force" id="force-wrap">Forcer : <span class="seg small" id="force"><button type="button" data-f="auto" class="active">● Auto</button><button type="button" data-f="bh">BH</button><button type="button" data-f="obh">OBH</button></span></span>
         </div>
-        <div class="g g6">
+        <div class="be-box hidden" id="be-box"><p class="hint" style="margin:0 0 10px">Best Effort : le prix = essence + péages, sans heures.</p><div class="g g2" id="be-fields"><label class="up">Frais d'essence (€)<input type="number" min="0" step="0.01" name="essence" inputmode="decimal"></label></div></div>
+        <div class="g g6" id="tarif-grid">
           <label class="up">BH visit (<span data-r="rVisitHO"></span>€)<input type="number" min="0" step="1" name="vHO"><small>Nb visite HO</small></label>
           <label class="up">OBH visit (<span data-r="rVisitHNO"></span>€)<input type="number" min="0" step="1" name="vHNO"><small>Nb visite HNO</small></label>
           <label class="up">BH +hrs (<span data-r="rHourHO"></span>€/h)<input type="number" min="0" step="0.5" name="hHO"><small>Heures sup HO</small></label>
@@ -128,7 +129,7 @@
           <label class="up">Install day OBH (<span data-r="rInstHalf"></span>€)<input type="number" min="0" step="1" name="instHalf"></label>
           <label class="up">Install day BH (<span data-r="rInstDay"></span>€)<input type="number" min="0" step="1" name="instDay"></label>
         </div>
-        <div class="g g3"><label class="up">Forfait (€ HT)<input type="number" min="0" step="0.01" name="forfait" inputmode="decimal" placeholder="—"><small>Si rempli, remplace le calcul (ex. Best Effort 76,60 €)</small></label></div>
+        <div class="g g3" id="forfait-row"><label class="up">Forfait (€ HT)<input type="number" min="0" step="0.01" name="forfait" inputmode="decimal" placeholder="—"><small>Si rempli, remplace le calcul (ex. Best Effort 76,60 €)</small></label></div>
         <div class="totals">
           <div><small>TOTAL HT</small><b id="t-ht">0,00 €</b></div>
           <div><small id="t-tva-l">TVA 20%</small><b id="t-tva">0,00 €</b></div>
@@ -141,7 +142,7 @@
         <div class="sub-head"><span class="up-t">Frais kilométriques</span><span class="hint" id="km-hint"></span></div>
         <div class="g g4">
           <label class="up">Distance A/R (km)<input type="number" min="0" name="km" inputmode="numeric"><small>Remplie depuis le site</small></label>
-          <label class="up">Péages (€)<input type="number" min="0" step="0.01" name="peage" inputmode="decimal"></label>
+          <label class="up" id="peage-lbl">Péages (€)<input type="number" min="0" step="0.01" name="peage" inputmode="decimal"></label>
           <label class="up">Parking (€)<input type="number" min="0" step="0.01" name="parking" inputmode="decimal"></label>
           <label class="up">Divers (€)<input type="number" min="0" step="0.01" name="divers" inputmode="decimal"></label>
         </div>

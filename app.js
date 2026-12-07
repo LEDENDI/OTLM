@@ -76,7 +76,7 @@ window.addEventListener('oltm-login', ev => {
   const frDate = d => d.split('-').reverse().join('/');
   const hm = min => min == null ? '' : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
   function kmOf(e) {
-    if (L.isBestEffortDup(e)) return 0;
+    if (L.isBestEffortDup(e) || e.typeService === 'BEST EFFORT') return 0;
     if (e.km !== '' && e.km != null) return Number(e.km) || 0;
     if (e.kmOverride !== '' && e.kmOverride != null) return Number(e.kmOverride) || 0;
     return db.sites[siteKey(e.site)]?.km || 0;
@@ -137,7 +137,7 @@ window.addEventListener('oltm-login', ev => {
     const list = monthEntries(month);
     const ht = list.reduce((a, e) => a + L.amount(e, S()), 0);
     const km = list.reduce((a, e) => a + kmOf(e), 0);
-    const peages = list.filter(e => Number(e.peage) > 0).length;
+    const peages = list.filter(e => Number(e.peage) > 0 && e.typeService !== 'BEST EFFORT').length;
     const tva = (Number(S().tva) || 20) / 100;
     $('#count').textContent = list.length;
     $('#st-n').textContent = list.length; $('#st-ht').textContent = eur(ht); $('#st-km').textContent = km + ' km';
@@ -256,7 +256,7 @@ window.addEventListener('oltm-login', ev => {
       kmManual = entry.km !== undefined && entry.km !== '' && Number(entry.km) !== db.sites[siteKey(entry.site)]?.km;
       if (!entry.tFact) { const b = L.computeBilling(entry, s); F('tFact').value = hm(b.duree); }
       $('#form-title').textContent = 'Modifier ' + entry.twa;
-      showTotals(); siteInfo(false);
+      showTotals(); siteInfo(false); applyBE();
     } else {
       F('id').value = '';
       F('date').value = month === today().slice(0, 7) ? today() : month + '-01';
@@ -264,7 +264,7 @@ window.addEventListener('oltm-login', ev => {
       F('engineer').value = s.engineer; F('pays').value = s.dPays; F('req48').value = s.dReq48;
       F('closedChk').checked = true;
       $('#form-title').textContent = 'Nouvelle intervention';
-      recompute(); siteInfo(true);
+      recompute(); siteInfo(true); applyBE();
     }
     showView('form');
   }
@@ -272,7 +272,32 @@ window.addEventListener('oltm-login', ev => {
   $('#form-close').onclick = $('#form-cancel').onclick = () => { showView('main'); render(); };
   function editEntry(id) { const e = db.entries.find(x => x.id === id); if (e) openForm(e); }
 
+  // ----- Best Effort : prix = essence + péages, pas d'heures -----
+  const isBE = () => F('typeService').value === 'BEST EFFORT';
+  const kmGrid = $('#peage-lbl').parentElement;
+  function applyBE() {
+    const be = isBE();
+    $('#be-box').classList.toggle('hidden', !be);
+    $('#tarif-grid').classList.toggle('hidden', be);
+    $('#forfait-row').classList.toggle('hidden', be);
+    $('#force-wrap').classList.toggle('hidden', be);
+    F('hOn').required = F('hOff').required = !be;
+    const lbl = $('#peage-lbl');
+    if (be && lbl.parentElement !== $('#be-fields')) $('#be-fields').appendChild(lbl);
+    if (!be && lbl.parentElement !== kmGrid) kmGrid.insertBefore(lbl, kmGrid.children[1] || null);
+    if (be) { BILL.forEach(k => { if (k !== 'forfait') F(k).value = 0; }); setBEPrice(); }
+  }
+  function setBEPrice() {
+    if (!isBE()) return;
+    const v = (Number(F('essence').value) || 0) + (Number(F('peage').value) || 0);
+    F('forfait').value = v ? Math.round(v * 100) / 100 : '';
+    showTotals();
+  }
+  ['essence', 'peage'].forEach(n => F(n).addEventListener('input', setBEPrice));
+  F('typeService').addEventListener('change', () => { applyBE(); if (!isBE()) { F('forfait').value = ''; recompute(); } });
+
   function recompute() {
+    if (isBE()) return applyBE();
     const e = { date: F('date').value, hOn: F('hOn').value, hOff: F('hOff').value, typeService: F('typeService').value, force };
     const b = L.computeBilling(e, S());
     BILL.forEach(k => { if (k !== 'forfait') F(k).value = b[k] || 0; });

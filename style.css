@@ -149,3 +149,4 @@ footer.copy { text-align:center; }
   .totals { gap:16px; } .totals b { font-size:19px; } .switch { margin-left:0; }
   .tabs { gap:12px; }
 }
+.be-box { border:1px solid rgba(61,220,151,.45); background:rgba(61,220,151,.08); border-radius:14px; padding:12px; margin-bottom:12px; }
