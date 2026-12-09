@@ -257,7 +257,43 @@ window.addEventListener('oltm-login', ev => {
     const wb = await window.Templates.fillInvoice(t, db.entries, month, S(), Number(n) || n, !own);
     return { wb, name: `OFF LAN - ${n} - ${L.monthLabel(month)}.xlsx` };
   }
+  // ----- Villes : uniquement la ville (Paris avec arrondissement), jamais l'adresse complète -----
+  async function geocode(q) {
+    const urls = [`https://data.geopf.fr/geocodage/search?index=address&limit=1&q=${encodeURIComponent(q)}`,
+      `https://api-adresse.data.gouv.fr/search/?limit=1&q=${encodeURIComponent(q)}`];
+    for (const u of urls) {
+      try {
+        const r = await fetch(u); if (!r.ok) continue;
+        const p = (await r.json()).features?.[0]?.properties;
+        if (p && p.postcode) return /^75/.test(p.postcode) && /paris/i.test(p.city || '') ? L.parisArr(p.postcode) : p.city;
+      } catch (e) { /* hors ligne : on garde la ville trouvée dans l'adresse */ }
+    }
+    return null;
+  }
+  // Ville propre pour un texte saisi (ville ou adresse)
+  async function cleanCity(text) {
+    const c = L.cityFromAddress(text);
+    if (!c.needGeo && !/^paris$/i.test(c.city)) return c.city;
+    return (await geocode(text)) || c.city;
+  }
+  // Avant la note de frais : corrige les villes des sites du mois (adresse complète ou « Paris » sans arrondissement)
+  async function fixCities() {
+    let addr = {};
+    try { if (db.templates.frais) addr = await window.Templates.readSitesDatabase(b64ToBuf(db.templates.frais.b64)); } catch (e) { /* pas de base */ }
+    let changed = false;
+    for (const e of monthEntries(month)) {
+      const k = siteKey(e.site), s = db.sites[k]; if (!s) continue;
+      const c = L.cityFromAddress(s.ville);
+      if (!c.needGeo && !/^paris$/i.test(c.city)) { if (c.city !== s.ville) { s.ville = c.city; changed = true; } continue; }
+      const full = s.adresse || addr[k]?.adresse || (c.needGeo ? s.ville : '');
+      if (!full) continue; // « Paris » sans adresse connue : on ne devine pas l'arrondissement
+      const v = await cleanCity(full);
+      if (v && v !== s.ville) { s.adresse = s.adresse || (c.needGeo ? s.ville : full); s.ville = v; changed = true; }
+    }
+    if (changed) { save(); refreshLists(); }
+  }
   async function makeFrais() {
+    await fixCities();
     const t = tpl('frais');
     if (t) { // ton classeur de l'année : on remplit l'onglet du mois et on garde le fichier à jour
       const wb = await window.Templates.fillExpenses(t, db.entries, month, S(), db.sites);
@@ -429,7 +465,11 @@ window.addEventListener('oltm-login', ev => {
     if (F('typeService').value === 'BEST EFFORT') { fd.forfait = F('forfait').value; ['vHO', 'vHNO', 'hHO', 'hHNO', 'instDay', 'instHalf'].forEach(k => fd[k] = 0); fd.km = '0'; fd.hohno = ''; }
     fd.closed = F('closedChk').checked ? 'Y' : 'N'; delete fd.closedChk;
     if (fd.site && !db.sites[fd.site]) {
-      if (fd.newVille) db.sites[fd.site] = { ville: fd.newVille.trim(), km: Number(fd.newKm || fd.km) || 0 };
+      if (fd.newVille) {
+        const raw = fd.newVille.trim(), c = L.cityFromAddress(raw), k = fd.site;
+        db.sites[k] = { ville: c.city, km: Number(fd.newKm || fd.km) || 0, ...(c.needGeo ? { adresse: raw } : {}) };
+        if (c.needGeo || /^paris$/i.test(c.city)) cleanCity(raw).then(v => { if (v && db.sites[k]) { db.sites[k].ville = v; save(); refreshLists(); } });
+      }
       else if (!confirm('Ce site n’est pas dans ta base (ville et km inconnus). Enregistrer quand même ?')) return;
     }
     if (fd.site && db.sites[fd.site] && fd.km === '') fd.km = String(db.sites[fd.site].km);
@@ -461,7 +501,9 @@ window.addEventListener('oltm-login', ev => {
   });
   $('#s-save').onclick = () => {
     const k = siteKey($('#s-name').value); if (!k) return;
-    db.sites[k] = { ville: $('#s-ville').value.trim(), km: Number($('#s-km').value) || 0 };
+    const raw = $('#s-ville').value.trim(), c = L.cityFromAddress(raw);
+    db.sites[k] = { ville: c.city, km: Number($('#s-km').value) || 0, ...(c.needGeo ? { adresse: raw } : {}) };
+    if (c.needGeo || /^paris$/i.test(c.city)) cleanCity(raw).then(v => { if (v && db.sites[k]) { db.sites[k].ville = v; save(); refreshLists(); renderSites(); } });
     save(); refreshLists(); renderSites(); toast(k + ' enregistré');
     $('#s-name').value = $('#s-ville').value = $('#s-km').value = '';
   };

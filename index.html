@@ -115,7 +115,7 @@
       <button type="button" class="link left" id="add-site-link">+ Ajouter un site qui n'est pas dans la liste</button>
       <div id="new-site" class="new-site hidden">
         <p>Nouveau site : indique sa ville et les km aller-retour depuis chez toi. Il sera ajouté à ta base.</p>
-        <div class="g g2"><label class="up">Ville<input name="newVille"></label><label class="up">Km A/R<input name="newKm" type="number" inputmode="numeric" min="0"></label></div>
+        <div class="g g2"><label class="up">Ville ou adresse<input name="newVille" placeholder="ex. 1 rue Saint-Georges, Paris"></label><label class="up">Km A/R<input name="newKm" type="number" inputmode="numeric" min="0"></label></div>
       </div>
       <label class="up">Description / objet<textarea name="objet" rows="2" placeholder="Indigo TG - Engineer request for …"></textarea></label>
 
@@ -189,7 +189,7 @@
     <p class="hint">Ville et km aller-retour depuis ton domicile, utilisés pour la note de frais.</p>
     <div class="g g3">
       <label class="up">Site<input id="s-name" list="dl-sites" autocapitalize="characters"></label>
-      <label class="up">Ville<input id="s-ville"></label>
+      <label class="up">Ville ou adresse<input id="s-ville"></label>
       <label class="up">Km A/R<input id="s-km" type="number" min="0" inputmode="numeric"></label>
     </div>
     <button id="s-save" class="primary">Ajouter / modifier</button>

@@ -183,7 +183,7 @@
       const set = (k, v) => { if (col[k]) ws.getCell(r, col[k]).value = v; };
       set('n', e ? e.twa : null); set('date', e ? utcDate(e.date) : null);
       if (col.lib && e && !cellText(ws.getCell(r, col.lib).value)) ws.getCell(r, col.lib).value = libDefault;
-      set('lieu', e ? (site.ville || e.ville || e.site || null) : null); set('km', km);
+      set('lieu', e ? (L.cityFromAddress(site.ville || e.ville || e.site).city || null) : null); set('km', km);
       set('peage', e ? num(e.peage) : null); set('train', e ? num(e.train) : null); set('taxi', e ? num(e.taxi) : null);
       set('parking', e ? num(e.parking) : null); set('resto', e ? num(e.resto) : null); set('divers', e ? num(e.divers) : null);
     }
@@ -216,7 +216,7 @@
       const addr = String(cellText(ws.getCell(r, cAddr).value) || '');
       const d = parseFloat(String(cellText(ws.getCell(r, cDist).value) || '').replace(',', '.'));
       const m = /\b\d{5}\s+([^,]+)$/.exec(addr.trim());
-      const ville = m ? m[1].trim() : addr;
+      const ville = L.cityFromAddress(addr).city || (m ? m[1].trim() : addr);
       const parts = name.split('/').map(p => p.trim()).filter(Boolean);
       const brand = parts[0].includes(' ') ? parts[0].split(' ').slice(0, -1).join(' ') : '';
       parts.forEach((p, i) => {

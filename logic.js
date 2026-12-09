@@ -100,6 +100,30 @@
   }
   // Lignes « Best Effort » (B-E TWA…) : même déplacement qu'une autre intervention, pas de km en plus.
   function isBestEffortDup(e) { return /^B-?E[\s-]/i.test(String(e.twa || '').trim()) || e.typeService === 'BEST EFFORT'; }
+  // « Lieu » de la note de frais : uniquement la ville (Paris avec l'arrondissement : « Paris 9e »)
+  function parisArr(cp) {
+    const n = cp === '75116' ? 16 : parseInt(cp.slice(3), 10);
+    return n >= 1 && n <= 20 ? `Paris ${n === 1 ? '1er' : n + 'e'}` : 'Paris';
+  }
+  const STREET = /^\s*\d+\s*(bis|ter)?[\s,]*(rue|avenue|av\.?|boulevard|bd|place|pl\.?|quai|all[ée]e|chemin|route|rte|impasse|cours|voie|square|passage|villa|rond[- ]point|parvis|esplanade|zi|za|zac)\b/i;
+  function cityFromAddress(text) {
+    const t = String(text || '').trim();
+    if (!t) return { city: '', needGeo: false };
+    const m = /\b(\d{5})\b\s*([^,\d][^,]*)?/.exec(t);
+    if (m) {
+      const cp = m[1];
+      if (/^75(0[0-2]\d|116)$/.test(cp)) return { city: parisArr(cp), needGeo: false };
+      const c = (m[2] || '').trim();
+      if (c) return { city: c, needGeo: false };
+    }
+    if (/^paris\s*(\d{1,2})\s*(e|er|ème|eme)?$/i.test(t)) { const n = +t.match(/\d+/)[0]; return { city: `Paris ${n === 1 ? '1er' : n + 'e'}`, needGeo: false }; }
+    if (STREET.test(t) || t.includes(',')) {
+      const parts = t.split(',').map(s => s.trim()).filter(Boolean);
+      const last = parts.length > 1 ? parts[parts.length - 1] : t.replace(STREET, '').trim();
+      return { city: last, needGeo: true };
+    }
+    return { city: t, needGeo: false };
+  }
   function parseTicket(objet) {
     const m = /\b0*(\d{5,8})\b/.exec(objet || '');
     return m ? m[1] : '';
@@ -109,6 +133,6 @@
   function lastDay(month) { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m, 0)); }
 
   root.Logic = { DEFAULT_SETTINGS, MOIS, MOIS_FR, toMin, fmtDur, holidays, isHO, computeBilling, hohnoLabel, amount,
-    invoiceNumber, parseTicket, isBestEffortDup, monthSheetName, monthLabel, lastDay };
+    invoiceNumber, parseTicket, isBestEffortDup, cityFromAddress, parisArr, monthSheetName, monthLabel, lastDay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);

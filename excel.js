@@ -155,7 +155,7 @@
     for (const e of list) {
       const site = sites[(e.site || '').trim().toUpperCase()] || {};
       const km = e.km !== '' && e.km != null ? Number(e.km) : (e.kmOverride !== '' && e.kmOverride != null ? Number(e.kmOverride) : (site.km ?? null));
-      const vals = [e.twa, utcDate(e.date), 'FRAIS DE DEPLACEMENT', site.ville || e.ville || e.site || null, km,
+      const vals = [e.twa, utcDate(e.date), 'FRAIS DE DEPLACEMENT', L.cityFromAddress(site.ville || e.ville || e.site).city || null, km,
         num(e.peage), num(e.train), num(e.taxi), num(e.parking), num(e.resto), null, null, num(e.divers)];
       vals.forEach((v, i) => set(String.fromCharCode(65 + i) + r, v));
       ws.getCell('B' + r).numFmt = 'dd/mm/yyyy';
