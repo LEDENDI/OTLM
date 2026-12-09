@@ -147,8 +147,32 @@
       || sheets.find(w => norm(w.name).startsWith(mois))
       || null;
   }
+  // Onglets des mois : « MARS  2025 » → « MARS 2026 » (année lue dans la case Date de l'onglet),
+  // et les formules des autres onglets (ex. REGULARISATION) suivent le nouveau nom.
+  function renameMonthSheets(wb, defYear) {
+    const MOIS_N = L.MOIS.map(m => norm(m));
+    const ren = [];
+    for (const w of wb.worksheets) {
+      const nm = norm(w.name); if (/SITE|REGUL/.test(nm)) continue;
+      const mi = MOIS_N.findIndex(m => nm.startsWith(m)); if (mi < 0) continue;
+      let year = defYear;
+      for (let r = 1; r <= 8; r++) for (let c = 1; c <= 4; c++) { const mm = /\b(20\d\d)\b/.exec(norm(w.getCell(r, c).value)); if (mm && norm(w.getCell(r, c).value).startsWith(MOIS_N[mi].slice(0, 3))) year = mm[1]; }
+      const nn = `${L.MOIS[mi]} ${year}`;
+      if (w.name !== nn && !wb.worksheets.some(o => o !== w && o.name === nn)) ren.push([w, w.name, nn]);
+    }
+    if (!ren.length) return;
+    ren.forEach(([w, , nn]) => { w.name = nn; });
+    const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    wb.worksheets.forEach(w => w.eachRow(row => row.eachCell(c => {
+      const v = c.value; if (!v || !v.formula) return;
+      let f = v.formula;
+      ren.forEach(([, old, nn]) => { f = f.replace(new RegExp(`'${esc(old.replace(/'/g, "''"))}'!`, 'g'), `'${nn}'!`); });
+      if (f !== v.formula) c.value = { formula: f };
+    })));
+  }
   async function fillExpenses(buffer, entries, month, s, sites) {
     const wb = await open(buffer);
+    renameMonthSheets(wb, month.slice(0, 4));
     const ws = findMonthSheet(wb, month) || wb.worksheets[0];
     let hr = 0;
     for (let r = 1; r <= 60 && !hr; r++) ws.getRow(r).eachCell(c => { if (/^N°?$/.test(norm(c.value))) hr = r; });
