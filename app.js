@@ -1,5 +1,5 @@
 // Interface de l'appli OLTM. Démarre après la connexion (événement 'oltm-login' envoyé par auth.js).
-const APP_VERSION = '2026-12-09 b';
+const APP_VERSION = '2026-12-09 c';
 window.addEventListener('oltm-login', ev => {
   const L = window.Logic, X = window.Excel, Cloud = window.Cloud;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -582,4 +582,15 @@ window.addEventListener('oltm-login', ev => {
     });
   }
   $('#app-version').textContent = 'Version ' + APP_VERSION;
+  // Bouton ↻ : envoie les données, vide le cache et recharge la dernière version
+  $('#reload-btn').onclick = async () => {
+    const b = $('#reload-btn'); b.disabled = true; b.textContent = '↻ …';
+    try { if (Cloud.enabled && navigator.onLine) await sync(); } catch (e) { /* données déjà enregistrées sur l'appareil */ }
+    try {
+      if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+      const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update().catch(() => {});
+    } catch (e) { /* on recharge quand même */ }
+    location.reload();
+  };
 }, { once: true });

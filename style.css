@@ -160,3 +160,4 @@ label.off { opacity:.4; } label.off input { background:#2a303c; cursor:not-allow
 .sync-dot.ok { background:var(--accent); box-shadow:0 0 8px rgba(61,220,151,.7); } .sync-dot.err { background:var(--danger); }
 .sync-dot.busy { animation:pulse 1s infinite alternate; } @keyframes pulse { to { opacity:.35; } }
 @media (max-width:560px) { #sync-label { display:none; } .sync-pill { order:2; padding:8px; } }
+#reload-btn { font-size:15px; } #reload-btn .rl-label { font-size:12px; } @media (max-width:560px) { #reload-btn .rl-label { display:none; } #reload-btn { order:2; } }
