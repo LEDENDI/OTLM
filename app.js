@@ -254,7 +254,8 @@ window.addEventListener('oltm-login', ev => {
     // ton modèle importé, sinon le modèle OFF LAN intégré à l'appli (RIB ajouté depuis tes réglages)
     const t = own || await (await fetch('vendor/facture-modele.xlsx')).arrayBuffer();
     if (!own && (!S().coName || !S().iban)) alert('Ta société, ton client ou ton RIB ne sont pas encore renseignés. Va dans ⚙︎ Réglages > « Importer une sauvegarde / réglages » et choisis le fichier oltm-reglages.json, puis régénère la facture.');
-    const wb = await window.Templates.fillInvoice(t, db.entries, month, S(), Number(n) || n, !own);
+    await fixCities();
+    const wb = await window.Templates.fillInvoice(t, db.entries, month, S(), Number(n) || n, !own, db.sites);
     return { wb, name: `OFF LAN - ${n} - ${L.monthLabel(month)}.xlsx` };
   }
   // ----- Villes : uniquement la ville (Paris avec arrondissement), jamais l'adresse complète -----

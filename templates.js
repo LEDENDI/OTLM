@@ -97,7 +97,7 @@
     setIf('B7', s.coTel && (/^\d+$/.test(s.coTel) ? Number(s.coTel) : s.coTel)); setIf('B8', s.coMail && { text: s.coMail, hyperlink: 'mailto:' + s.coMail });
     setIf('H2', s.clName); setIf('H3', s.clAddr1); setIf('H4', s.clAddr2); setIf('H5', s.clAddr3); setIf('H7', s.clMail && { text: s.clMail, hyperlink: 'mailto:' + s.clMail });
   }
-  async function fillInvoice(buffer, entries, month, s, invNum, withSettings) {
+  async function fillInvoice(buffer, entries, month, s, invNum, withSettings, sites) {
     const wb = await open(buffer);
     const ws = wb.worksheets[0];
     if (withSettings) { fillParties(ws, s); fillBank(ws, s); }
@@ -116,7 +116,7 @@
     for (let i = 0; i < capacity; i++) {
       const r = 15 + i, e = list[i];
       ws.getCell('B' + r).value = e ? designation(e) : null;
-      ws.getCell('E' + r).value = e ? (e.site || null) : null;
+      ws.getCell('E' + r).value = e ? (L.cityFromAddress(((sites || {})[(e.site || '').trim().toUpperCase()] || {}).ville || e.ville || '').city || null) : null;
       ws.getCell('F' + r).value = e ? (e.departement || null) : null;
       ws.getCell('H' + r).value = e ? L.amount(e, s) : null;
       const j = ws.getCell('J' + r), jf = j.value && j.value.formula;

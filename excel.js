@@ -66,7 +66,7 @@
     const [y, m, d] = e.date.split('-');
     return `${e.twa} le ${d} ${L.MOIS_FR[+m - 1]} ${y}`;
   }
-  async function buildInvoice(entries, month, s, invNum) {
+  async function buildInvoice(entries, month, s, invNum, sites) {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Facture', { pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } } });
     [3, 26, 12, 12, 24, 13, 9, 12, 8, 13].forEach((w, i) => ws.getColumn(i + 1).width = w);
@@ -94,7 +94,7 @@
     for (const e of list) {
       ws.mergeCells(`B${r}:D${r}`);
       set('B' + r, designation(e));
-      set('E' + r, e.site || null); set('F' + r, e.departement || null);
+      set('E' + r, L.cityFromAddress(((sites || {})[(e.site || '').trim().toUpperCase()] || {}).ville || e.ville || '').city || null); set('F' + r, e.departement || null);
       set('G' + r, 1, { alignment: { horizontal: 'center' } });
       set('H' + r, L.amount(e, s), { numFmt: EUR });
       set('I' + r, (s.tva || 20) + '%', { alignment: { horizontal: 'center' } });
