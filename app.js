@@ -1,4 +1,5 @@
 // Interface de l'appli OLTM. Démarre après la connexion (événement 'oltm-login' envoyé par auth.js).
+const APP_VERSION = '2026-12-09 b';
 window.addEventListener('oltm-login', ev => {
   const L = window.Logic, X = window.Excel, Cloud = window.Cloud;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -567,5 +568,18 @@ window.addEventListener('oltm-login', ev => {
   refreshLists(); render(); showView('main');
   if (Cloud.enabled) { syncState('Connexion…'); scheduleSync(0); } else { syncState('Mode local (sans synchro)', 'err'); $('#sync-label').textContent = 'Mode local'; }
   if (!S().coName && !(db.templates && db.templates.facture)) setTimeout(() => toast('Ajoute tes 3 fichiers d’origine dans l’encadré « Mise en route ».'), 900);
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+  // Mises à jour : on vérifie la présence d'une nouvelle version et on recharge automatiquement
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 5 * 60 * 1000);
+    });
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded || $('#view-form') && !$('#view-form').classList.contains('hidden')) return; // pas pendant une saisie
+      reloaded = true; location.reload();
+    });
+  }
+  $('#app-version').textContent = 'Version ' + APP_VERSION;
 }, { once: true });
